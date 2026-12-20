@@ -1,0 +1,5 @@
+# Copy to .sops.yaml at the repository root and replace the public age recipient.
+creation_rules:
+  - path_regex: clusters/[^/]+/secrets/.*\.enc\.yaml$
+    encrypted_regex: '^(data|stringData)$'
+    age: age1REPLACE_WITH_PUBLIC_RECIPIENT

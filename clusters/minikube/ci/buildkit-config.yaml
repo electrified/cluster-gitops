@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: buildkit-config
+  namespace: argo
+data:
+  buildkitd.toml: |
+    [registry."registry.home.arpa:30443"]
+      ca = ["/registry-ca/ca.crt"]
