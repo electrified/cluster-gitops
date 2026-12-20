@@ -11,7 +11,9 @@ spec:
     parameters:
       - name: revision
       - name: image
-        value: registry.home.arpa:30443/read-later
+        value: localhost:5000/read-later
+  hostNetwork: true
+  dnsPolicy: ClusterFirstWithHostNet
   securityContext:
     runAsUser: 1000
     runAsGroup: 1000
@@ -19,15 +21,6 @@ spec:
   volumes:
     - name: buildkit-state
       emptyDir: {}
-    - name: registry-auth
-      secret:
-        secretName: registry-push
-        items:
-          - key: .dockerconfigjson
-            path: config.json
-    - name: registry-ca
-      configMap:
-        name: registry-ca
     - name: buildkit-config
       configMap:
         name: buildkit-config
@@ -66,8 +59,6 @@ spec:
             value: '{{workflow.parameters.image}}'
           - name: REVISION
             value: '{{workflow.parameters.revision}}'
-          - name: DOCKER_CONFIG
-            value: /registry-auth
           - name: BUILDKITD_FLAGS
             value: --oci-worker-no-process-sandbox --config=/buildkit-config/buildkitd.toml
         securityContext:
@@ -87,12 +78,6 @@ spec:
         volumeMounts:
           - name: buildkit-state
             mountPath: /home/user/.local/share/buildkit
-          - name: registry-auth
-            mountPath: /registry-auth
-            readOnly: true
-          - name: registry-ca
-            mountPath: /registry-ca
-            readOnly: true
           - name: buildkit-config
             mountPath: /buildkit-config
             readOnly: true

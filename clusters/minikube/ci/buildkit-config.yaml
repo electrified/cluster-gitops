@@ -5,5 +5,5 @@ metadata:
   namespace: argo
 data:
   buildkitd.toml: |
-    [registry."registry.home.arpa:30443"]
-      ca = ["/registry-ca/ca.crt"]
+    [registry."localhost:5000"]
+      http = true

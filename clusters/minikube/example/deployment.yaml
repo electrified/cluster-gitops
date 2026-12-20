@@ -19,11 +19,9 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
-      imagePullSecrets:
-        - name: registry-pull
       containers:
         - name: read-later
-          image: registry.home.arpa:30443/read-later:replace-after-build
+          image: localhost:5000/read-later:replace-after-build
           ports:
             - name: http
               containerPort: 8080
