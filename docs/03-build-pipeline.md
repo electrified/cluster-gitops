@@ -18,11 +18,13 @@ argo submit -n argo --from workflowtemplate/read-later-build \
   -p revision="$revision" --watch
 ```
 
+The workflow generates a version tag such as `v20261221093015`. To choose one,
+pass `-p version=1.2.3` when submitting, or enter `version` in the Workflows UI.
+
 The Workflow checks out the commit, runs the Go tests during the Docker build,
-and pushes both `localhost:5000/read-later:<commit SHA>` and
-`localhost:5000/read-later:latest` to Minikube's registry. Each build moves
-`latest` to its image. The Workflow prints the image reference with its digest,
-such as `localhost:5000/read-later@sha256:...`.
+and pushes the commit SHA, version, and `latest` tags to Minikube's registry.
+Each build moves `latest` to its image. The Workflow outputs the version and
+image reference with its digest, such as `localhost:5000/read-later@sha256:...`.
 The builder uses host networking so it can reach the registry at `localhost:5000`.
 
 Set `image` in `clusters/minikube/example/deployment.yaml` to that digest so the
