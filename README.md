@@ -68,6 +68,8 @@ kubectl --context minikube -n registry-ui port-forward svc/registry-ui 8081:80
 Open <http://localhost:8081>. See [Minikube registry](docs/02-registry.md) for
 details.
 
+For a single-node K3s cluster, see [K3s registry](docs/k3s-registry.md).
+
 Set `image` in [the Deployment](clusters/minikube/example/deployment.yaml) to the
 Workflow's `localhost:5000/read-later@sha256:...` output. Move
 `clusters/minikube/optional-apps/example.yaml` to `clusters/minikube/apps/example.yaml`,
