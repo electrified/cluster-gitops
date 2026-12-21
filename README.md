@@ -13,10 +13,11 @@ scripts/setup.sh
 kubectl --context minikube -n argocd get applications
 ```
 
-The script enables Minikube's registry addon, installs Argo CD and Workflows,
-and creates the CI Application. It is safe to run again. Push this repository and
-the app repository so Argo CD and Workflows can read them. If this repository is
-private, configure [Argo CD repository credentials](docs/01-bootstrap.md).
+The script enables Minikube's registry addon, installs Argo CD, and creates the
+CI Application. Argo CD installs Workflows and the registry UI. It is safe to run
+again. Push this repository and the app repository so Argo CD and Workflows can
+read them. If this repository is private, configure
+[Argo CD repository credentials](docs/01-bootstrap.md).
 
 If Argo CD or Workflows stalls, inspect its pod and events:
 
@@ -55,6 +56,15 @@ Choose namespace `argo`, open **Workflow Templates → read-later-build**, and
 select **Submit**. Set `revision` to the full pushed app commit SHA (run
 `git rev-parse HEAD` in the app checkout to get it). The Workflow page shows its
 logs and image digest.
+
+To browse built images in the registry UI, run:
+
+```sh
+kubectl --context minikube -n registry-ui port-forward svc/registry-ui 8081:80
+```
+
+Open <http://localhost:8081>. See [Minikube registry](docs/02-registry.md) for
+details.
 
 Set `image` in [the Deployment](clusters/minikube/example/deployment.yaml) to the
 Workflow's `localhost:5000/read-later@sha256:...` output. Move

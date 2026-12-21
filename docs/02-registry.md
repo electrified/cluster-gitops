@@ -14,6 +14,16 @@ kubectl --context minikube -n kube-system get pods -l kubernetes.io/minikube-add
 minikube ssh -- curl -fsS http://localhost:5000/v2/
 ```
 
+Argo CD also installs a UI for browsing repositories, tags and digests. After
+`minikube-registry-ui` is healthy, forward its service:
+
+```sh
+kubectl --context minikube -n registry-ui port-forward svc/registry-ui 8081:80
+```
+
+Open <http://localhost:8081>. The UI hides its delete controls, but the local
+registry itself remains unauthenticated.
+
 The registry lives inside Minikube. Deleting the cluster loses its images; rebuild
 the app and update the digest in Git after creating a new cluster. For a longer-lived
 cluster, use a registry with durable storage, TLS and authentication, and change the
