@@ -1,0 +1,94 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: read-later-build
+  namespace: argo
+spec:
+  entrypoint: build
+  serviceAccountName: read-later-build
+  activeDeadlineSeconds: 3600
+  arguments:
+    parameters:
+      - name: revision
+      - name: image
+        value: localhost:5000/read-later
+      - name: version
+        value: ""
+  hostNetwork: true
+  dnsPolicy: ClusterFirstWithHostNet
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+  volumes:
+    - name: buildkit-state
+      emptyDir: {}
+    - name: buildkit-config
+      configMap:
+        name: buildkit-config
+  templates:
+    - name: build
+      inputs:
+        artifacts:
+          - name: source
+            path: /workspace
+            git:
+              repo: https://github.com/electrified/gitops-example-app.git
+              revision: '{{workflow.parameters.revision}}'
+      outputs:
+        parameters:
+          - name: image
+            valueFrom:
+              path: /tmp/image-reference
+            globalName: image
+          - name: version
+            valueFrom:
+              path: /tmp/image-version
+            globalName: version
+      container:
+        image: moby/buildkit:v0.35.2-rootless
+        command: [sh, -ec]
+        args:
+          - |
+            version=${VERSION:-v$(date -u +%Y%m%d%H%M%S)}
+            buildctl-daemonless.sh build \
+              --frontend dockerfile.v0 \
+              --local context=/workspace \
+              --local dockerfile=/workspace \
+              --output "type=image,\"name=${IMAGE}:${REVISION},${IMAGE}:${version},${IMAGE}:latest\",push=true" \
+              --metadata-file /tmp/build-metadata.json
+            digest=$(sed -n 's/.*"containerimage.digest"[[:space:]]*:[[:space:]]*"\(sha256:[0-9a-f]*\)".*/\1/p' /tmp/build-metadata.json)
+            test -n "$digest"
+            printf '%s@%s' "$IMAGE" "$digest" > /tmp/image-reference
+            printf '%s' "$version" > /tmp/image-version
+            printf 'Version: %s\n' "$version"
+            cat /tmp/image-reference
+        env:
+          - name: IMAGE
+            value: '{{workflow.parameters.image}}'
+          - name: REVISION
+            value: '{{workflow.parameters.revision}}'
+          - name: VERSION
+            value: '{{workflow.parameters.version}}'
+          - name: BUILDKITD_FLAGS
+            value: --oci-worker-no-process-sandbox --config=/buildkit-config/buildkitd.toml
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          seccompProfile:
+            type: Unconfined
+          appArmorProfile:
+            type: Unconfined
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: '2'
+            memory: 4Gi
+        volumeMounts:
+          - name: buildkit-state
+            mountPath: /home/user/.local/share/buildkit
+          - name: buildkit-config
+            mountPath: /buildkit-config
+            readOnly: true

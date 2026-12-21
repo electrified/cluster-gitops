@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: k3s-registry-ui
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/electrified/cluster-gitops.git
+    targetRevision: main
+    path: clusters/k3s/registry-ui
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: registry-ui
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
+    syncOptions:
+      - "CreateNamespace=true"
+      - "ServerSideApply=true"

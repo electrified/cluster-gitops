@@ -1,9 +1,9 @@
 # Cluster GitOps
 
-Argo CD and Argo Workflows build and deploy a [reading-list app](https://github.com/electrified/gitops-example-app).
-The checked-in configuration targets Minikube. The build reads an app commit from
-GitHub, runs its tests in the Docker build, pushes an image to Minikube's registry,
-and reports its digest. Argo CD deploys the digest recorded here.
+Argo CD and Argo Workflows build and deploy a [reading-list app](https://github.com/electrified/gitops-example-app)
+on Minikube or a single-node K3s cluster. The build reads an app commit from
+GitHub, runs its tests in the Docker build, pushes an image to the cluster's
+registry, and reports its digest. Argo CD deploys the digest recorded here.
 
 ## Setup
 
@@ -13,11 +13,22 @@ scripts/setup.sh
 kubectl --context minikube -n argocd get applications
 ```
 
-The script installs a Distribution registry with persistent storage, installs
-Argo CD, and creates the CI Application. Argo CD installs Workflows and the
-registry UI. It is safe to run again. Push this repository and the app repository
-so Argo CD and Workflows can read them. If this repository is private, configure
-[Argo CD repository credentials](docs/01-bootstrap.md).
+For K3s, configure its HTTP registry mirror on the node, then run:
+
+```sh
+scripts/setup-k3s.sh k3s-server
+kubectl --context k3s-server -n argocd get applications
+```
+
+See [K3s setup](docs/k3s-registry.md) for the node configuration. Both scripts
+install Argo CD; each root Application installs Workflows, Distribution registry,
+the registry UI, and CI. The example app stays inactive until its first image
+has been built. Push this repository and the app repository before setup so
+Argo CD and Workflows can read them. For a private configuration repository,
+configure [Argo CD repository credentials](docs/01-bootstrap.md).
+
+Use `k3s-server` wherever the commands below show `minikube` when working with
+K3s.
 
 If Argo CD or Workflows stalls, inspect its pod and events:
 
@@ -29,7 +40,8 @@ kubectl --context minikube -n argocd get events --sort-by=.lastTimestamp
 
 ## Build and deploy
 
-Once `minikube-ci` is Synced, submit a build of a pushed app commit:
+Once the cluster's CI Application is Synced, submit a build of a pushed app commit.
+The `argo` CLI uses your current kubeconfig context:
 
 ```sh
 argo submit -n argo --from workflowtemplate/read-later-build \
@@ -59,7 +71,7 @@ logs, version, and image digest. Leave `version` blank for a generated timestamp
 tag, or enter a version such as `1.2.3`. The build also updates the `latest` tag,
 while deployment uses the reported digest.
 
-To browse built images in the registry UI, run:
+To browse built images in the registry UI, run with your cluster context:
 
 ```sh
 kubectl --context minikube -n registry-ui port-forward svc/registry-ui 8081:80
@@ -68,11 +80,7 @@ kubectl --context minikube -n registry-ui port-forward svc/registry-ui 8081:80
 Open <http://localhost:8081>. See [Minikube registry](docs/02-registry.md) for
 details.
 
-For a single-node K3s cluster, see [K3s registry](docs/k3s-registry.md).
-
-Set `image` in [the Deployment](clusters/minikube/example/deployment.yaml) to the
-Workflow's `localhost:5000/read-later@sha256:...` output. Move
-`clusters/minikube/optional-apps/example.yaml` to `clusters/minikube/apps/example.yaml`,
-commit and push, using GitHub's web editor if you prefer. Argo CD will deploy the
-app. See [build and promotion](docs/03-build-pipeline.md) and
-[Minikube registry](docs/02-registry.md) for details.
+Set `image` in the selected cluster's `example/deployment.yaml` to the
+Workflow's `localhost:5000/read-later@sha256:...` output. Move its
+`optional-apps/example.yaml` into `apps/`, commit and push. Argo CD will deploy
+the app. See [build and promotion](docs/03-build-pipeline.md) for details.

@@ -8,9 +8,9 @@ scripts/setup.sh
 kubectl --context minikube -n argocd get applications
 ```
 
-The setup script installs a Distribution registry and creates the Workflows and
-CI Applications. Build an image, then enable the reading-list Application as
-shown in [build and promote](03-build-pipeline.md).
+The setup script installs Argo CD. Its root Application installs the Distribution
+registry, registry UI, Argo Workflows and CI. Build an image, then enable the
+reading-list Application as shown in [build and promote](03-build-pipeline.md).
 
 To inspect Argo CD after setup:
 

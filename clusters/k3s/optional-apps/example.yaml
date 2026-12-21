@@ -1,21 +1,21 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: minikube-ci
+  name: k3s-example
   namespace: argocd
 spec:
   project: default
   source:
     repoURL: https://github.com/electrified/cluster-gitops.git
     targetRevision: main
-    path: clusters/minikube/ci
+    path: clusters/k3s/example
   destination:
     server: https://kubernetes.default.svc
-    namespace: argo
+    namespace: example
   syncPolicy:
     automated:
       selfHeal: true
       prune: false
     syncOptions:
-      - CreateNamespace=true
-      - ServerSideApply=true
+      - "CreateNamespace=true"
+      - "ServerSideApply=true"

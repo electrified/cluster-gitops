@@ -1,11 +1,11 @@
-# 1. Bootstrap Minikube
+# 1. Bootstrap a cluster
 
 ## Inventory and configuration
 
-The static YAML under `bootstrap/minikube/` and `clusters/minikube/` defines desired
-state. Edit repository URLs and branches in the root and child Applications;
-review the image pins, resource requests and storage class directly in YAML.
-Inspect the cluster using ordinary Kubernetes commands:
+The static YAML under `bootstrap/<cluster>/` and `clusters/<cluster>/` defines desired
+state. Choose `minikube` or `k3s`. Edit repository URLs and branches in the root
+and child Applications; review image pins, resource requests and storage classes
+directly in YAML. Inspect the cluster using ordinary Kubernetes commands:
 
 ```sh
 kubectl --context minikube version
@@ -13,6 +13,8 @@ kubectl --context minikube get nodes -o wide
 kubectl --context minikube get storageclass,ingressclass
 kubectl --context minikube get pods -A
 ```
+
+Use `k3s-server` in place of `minikube` when working with K3s.
 
 Record architecture, networking, DNS, storage and existing controllers. Existing
 Argo CD installations must be reconciled with their original install method
@@ -29,13 +31,13 @@ helm show values argo/argo-workflows --version 2.0.22
 ```
 
 Review its `singleNamespace`, CRD, client authentication and Service settings
-against `clusters/minikube/apps/workflows.yaml`. The [chart documentation](https://github.com/argoproj/argo-helm/tree/main/charts/argo-workflows)
+against the selected cluster's `apps/workflows.yaml`. The [chart documentation](https://github.com/argoproj/argo-helm/tree/main/charts/argo-workflows)
 includes version-specific CRD installation and Argo CD compatibility instructions.
 Archive required charts/images externally if recovery must work offline.
 
 ## Argo CD version
 
-`scripts/setup.sh` applies the official installation manifest from the pinned
+The setup scripts apply the official installation manifest from the pinned
 `v3.6.7` release URL. To upgrade, review the upstream release and change that URL.
 The script requires network access to fetch it. For offline recovery, archive the
 manifest and required images independently and use the local manifest path.
@@ -46,7 +48,7 @@ Use SOPS with age. Store the private age key in a password manager or independen
 backup, never in Git. Copy `config/sops.example.yaml` to `.sops.yaml` at the
 repository root and configure your **public** age recipient
 and `encrypted_regex: '^(data|stringData)$'`. Store encrypted Kubernetes Secret
-manifests under `clusters/minikube/secrets/*.enc.yaml`, outside Argo CD source paths.
+manifests under `clusters/<cluster>/secrets/*.enc.yaml`, outside Argo CD source paths.
 Create/edit them with `sops`; do not save plaintext to the repository.
 
 | Namespace | Secret | Contents |
@@ -98,16 +100,17 @@ kubectl --context minikube -n argocd get applications
 kubectl --context minikube -n argocd port-forward svc/argocd-server 8443:443
 ```
 
-The script installs a Distribution registry, creates namespaces, applies the
-pinned Argo CD manifest, then applies the root Application. After Workflows
-installs its CRDs, it applies the CI Application. The argument to `setup.sh`
-is both the Minikube profile and kubeconfig context; it defaults to `minikube`.
+For K3s, follow [K3s setup](k3s-registry.md) and run
+`scripts/setup-k3s.sh k3s-server`. Each setup script creates namespaces,
+applies the pinned Argo CD manifest, then applies the root Application. The root
+owns the registry, Workflows, UI and CI Applications. The `setup.sh` argument
+names both the Minikube profile and kubeconfig context; it defaults to `minikube`.
 
-The root watches `clusters/minikube/apps`. Inspect child Application sync/health
-and workload rollouts separately; creating the root does not mean its children
-are ready. The CI Application is applied separately once Workflows is ready. If
-repository credentials are missing, apply the Secret and Argo CD will retry
-reconciliation.
+The root watches `clusters/<cluster>/apps`. The setup script waits for the
+registry, UI, Workflows CRD and CI Application. CI retries until the Workflows
+CRD is available. Inspect child Application sync/health and workload rollouts
+separately. If repository credentials are missing, apply the Secret and Argo CD
+will retry reconciliation.
 
 Open <https://localhost:8443>. Use a matching Argo CD CLI to retrieve the initial
 password (`argocd --kube-context minikube admin initial-password -n argocd`), change it

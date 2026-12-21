@@ -1,9 +1,9 @@
 # Build and promote the reading-list app
 
 The source and Dockerfile live in [gitops-example-app](https://github.com/electrified/gitops-example-app).
-Push the app commit to GitHub before building it. `scripts/setup.sh` installs the
-Minikube registry, installs Argo Workflows, and creates the `minikube-ci` Argo CD
-Application. Wait for that Application to sync:
+Push the app commit to GitHub before building it. The setup script for your
+cluster installs the registry and Argo Workflows. Its root Application owns CI.
+Wait for `minikube-ci` or `k3s-ci` to sync:
 
 ```sh
 kubectl --context minikube -n argocd get applications
@@ -18,19 +18,23 @@ argo submit -n argo --from workflowtemplate/read-later-build \
   -p revision="$revision" --watch
 ```
 
+The `argo` CLI uses your current kubeconfig context. Use `k3s-server` instead
+of `minikube` in the `kubectl` commands when working with K3s.
+
 The workflow generates a version tag such as `v20261221093015`. To choose one,
 pass `-p version=1.2.3` when submitting, or enter `version` in the Workflows UI.
 
 The Workflow checks out the commit, runs the Go tests during the Docker build,
-and pushes the commit SHA, version, and `latest` tags to Minikube's registry.
+and pushes the commit SHA, version, and `latest` tags to the cluster's registry.
 Each build moves `latest` to its image. The Workflow outputs the version and
 image reference with its digest, such as `localhost:5000/read-later@sha256:...`.
 The builder uses host networking so it can reach the registry at `localhost:5000`.
 
-Set `image` in `clusters/minikube/example/deployment.yaml` to that digest so the
-deployed version stays fixed when `latest` changes. Move
-`clusters/minikube/optional-apps/example.yaml` to `clusters/minikube/apps/example.yaml`,
-commit and push. Argo CD deploys the image:
+Set `image` in `clusters/<cluster>/example/deployment.yaml` to that digest so
+the deployed version stays fixed when `latest` changes. Move
+`clusters/<cluster>/optional-apps/example.yaml` to
+`clusters/<cluster>/apps/example.yaml`, commit and push. Argo CD deploys the
+image:
 
 ```sh
 kubectl --context minikube -n example rollout status deployment/read-later --timeout=5m

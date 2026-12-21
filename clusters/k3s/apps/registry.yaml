@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: k3s-registry
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/electrified/cluster-gitops.git
+    targetRevision: main
+    path: clusters/k3s/registry
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: registry
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
+    syncOptions:
+      - "CreateNamespace=true"
+      - "ServerSideApply=true"

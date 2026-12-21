@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: buildkit-config
+  namespace: argo
+data:
+  buildkitd.toml: |
+    [registry."localhost:5000"]
+      http = true
