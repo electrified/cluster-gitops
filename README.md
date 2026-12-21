@@ -35,8 +35,30 @@ argo submit -n argo --from workflowtemplate/read-later-build \
   -p revision=FULL_APP_COMMIT --watch
 ```
 
+You can also submit it from the Argo Workflows UI. Forward the server in one
+terminal:
+
+```sh
+kubectl --context minikube -n argo port-forward svc/argo-workflows-server 2746:2746
+```
+
+Open <https://localhost:2746> and accept the local certificate warning. The
+server uses client authentication. In another terminal, create a short-lived
+login token:
+
+```sh
+kubectl --context minikube -n argo create token argo-workflows-server --duration=1h
+```
+
+Paste `Bearer ` followed by the token into the UI login. Keep the token private.
+Choose namespace `argo`, open **Workflow Templates → read-later-build**, and
+select **Submit**. Set `revision` to the full pushed app commit SHA (run
+`git rev-parse HEAD` in the app checkout to get it). The Workflow page shows its
+logs and image digest.
+
 Set `image` in [the Deployment](clusters/minikube/example/deployment.yaml) to the
 Workflow's `localhost:5000/read-later@sha256:...` output. Move
 `clusters/minikube/optional-apps/example.yaml` to `clusters/minikube/apps/example.yaml`,
-commit and push. Argo CD will deploy the app. See [build and promotion](docs/03-build-pipeline.md)
-and [Minikube registry](docs/02-registry.md) for details.
+commit and push, using GitHub's web editor if you prefer. Argo CD will deploy the
+app. See [build and promotion](docs/03-build-pipeline.md) and
+[Minikube registry](docs/02-registry.md) for details.
