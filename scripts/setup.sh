@@ -4,7 +4,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 context="${1:-minikube}"
 
-minikube -p "$context" addons enable registry
+minikube -p "$context" addons disable registry
+
+kubectl --context "$context" apply -f clusters/minikube/registry/namespace.yaml
+kubectl --context "$context" apply -f clusters/minikube/registry/
+kubectl --context "$context" -n registry rollout status deployment/registry --timeout=10m
 
 kubectl --context "$context" apply -f bootstrap/minikube/namespaces.yaml
 kubectl --context "$context" apply --server-side -n argocd \

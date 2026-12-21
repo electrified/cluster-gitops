@@ -98,7 +98,7 @@ kubectl --context minikube -n argocd get applications
 kubectl --context minikube -n argocd port-forward svc/argocd-server 8443:443
 ```
 
-The script enables Minikube's registry addon, creates namespaces, applies the
+The script installs a Distribution registry, creates namespaces, applies the
 pinned Argo CD manifest, then applies the root Application. After Workflows
 installs its CRDs, it applies the CI Application. The argument to `setup.sh`
 is both the Minikube profile and kubeconfig context; it defaults to `minikube`.

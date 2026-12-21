@@ -1,7 +1,7 @@
 # Build and promote the reading-list app
 
 The source and Dockerfile live in [gitops-example-app](https://github.com/electrified/gitops-example-app).
-Push the app commit to GitHub before building it. `scripts/setup.sh` enables the
+Push the app commit to GitHub before building it. `scripts/setup.sh` installs the
 Minikube registry, installs Argo Workflows, and creates the `minikube-ci` Argo CD
 Application. Wait for that Application to sync:
 

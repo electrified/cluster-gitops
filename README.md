@@ -8,15 +8,15 @@ and reports its digest. Argo CD deploys the digest recorded here.
 ## Setup
 
 ```sh
-minikube start --cpus=4 --memory=6144
+minikube start --cpus=4 --memory=6144 --insecure-registry=localhost:5000
 scripts/setup.sh
 kubectl --context minikube -n argocd get applications
 ```
 
-The script enables Minikube's registry addon, installs Argo CD, and creates the
-CI Application. Argo CD installs Workflows and the registry UI. It is safe to run
-again. Push this repository and the app repository so Argo CD and Workflows can
-read them. If this repository is private, configure
+The script installs a Distribution registry with persistent storage, installs
+Argo CD, and creates the CI Application. Argo CD installs Workflows and the
+registry UI. It is safe to run again. Push this repository and the app repository
+so Argo CD and Workflows can read them. If this repository is private, configure
 [Argo CD repository credentials](docs/01-bootstrap.md).
 
 If Argo CD or Workflows stalls, inspect its pod and events:

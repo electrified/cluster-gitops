@@ -24,7 +24,7 @@ spec:
             - name: PULL_URL
               value: http://localhost:5000
             - name: NGINX_PROXY_PASS_URL
-              value: http://registry.kube-system.svc.cluster.local:80
+              value: http://registry.registry.svc.cluster.local:5000
             - name: SHOW_CONTENT_DIGEST
               value: "true"
             - name: DELETE_IMAGES

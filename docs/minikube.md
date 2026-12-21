@@ -3,12 +3,12 @@
 Start a local cluster with enough memory for Argo CD, Argo Workflows and a build:
 
 ```sh
-minikube start --cpus=4 --memory=6144
+minikube start --cpus=4 --memory=6144 --insecure-registry=localhost:5000
 scripts/setup.sh
 kubectl --context minikube -n argocd get applications
 ```
 
-The setup script enables Minikube's registry addon and installs the Workflows and
+The setup script installs a Distribution registry and creates the Workflows and
 CI Applications. Build an image, then enable the reading-list Application as
 shown in [build and promote](03-build-pipeline.md).
 
