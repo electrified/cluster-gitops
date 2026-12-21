@@ -48,7 +48,7 @@ spec:
               --frontend dockerfile.v0 \
               --local context=/workspace \
               --local dockerfile=/workspace \
-              --output "type=image,name=${IMAGE}:${REVISION},push=true" \
+              --output "type=image,\"name=${IMAGE}:${REVISION},${IMAGE}:latest\",push=true" \
               --metadata-file /tmp/build-metadata.json
             digest=$(sed -n 's/.*"containerimage.digest"[[:space:]]*:[[:space:]]*"\(sha256:[0-9a-f]*\)".*/\1/p' /tmp/build-metadata.json)
             test -n "$digest"

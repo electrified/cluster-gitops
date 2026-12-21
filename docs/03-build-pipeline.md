@@ -19,11 +19,14 @@ argo submit -n argo --from workflowtemplate/read-later-build \
 ```
 
 The Workflow checks out the commit, runs the Go tests during the Docker build,
-and pushes `localhost:5000/read-later` to Minikube's registry. It prints the
-image reference with its digest, such as `localhost:5000/read-later@sha256:...`.
+and pushes both `localhost:5000/read-later:<commit SHA>` and
+`localhost:5000/read-later:latest` to Minikube's registry. Each build moves
+`latest` to its image. The Workflow prints the image reference with its digest,
+such as `localhost:5000/read-later@sha256:...`.
 The builder uses host networking so it can reach the registry at `localhost:5000`.
 
-Set `image` in `clusters/minikube/example/deployment.yaml` to that digest. Move
+Set `image` in `clusters/minikube/example/deployment.yaml` to that digest so the
+deployed version stays fixed when `latest` changes. Move
 `clusters/minikube/optional-apps/example.yaml` to `clusters/minikube/apps/example.yaml`,
 commit and push. Argo CD deploys the image:
 

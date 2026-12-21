@@ -55,7 +55,8 @@ Paste `Bearer ` followed by the token into the UI login. Keep the token private.
 Choose namespace `argo`, open **Workflow Templates → read-later-build**, and
 select **Submit**. Set `revision` to the full pushed app commit SHA (run
 `git rev-parse HEAD` in the app checkout to get it). The Workflow page shows its
-logs and image digest.
+logs and image digest. The build also updates the `latest` tag, while deployment
+uses the reported digest.
 
 To browse built images in the registry UI, run:
 
