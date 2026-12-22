@@ -4,7 +4,7 @@ The reading-list app stores links in `/data/links.json` on the `read-later-data`
 PVC. Keep one replica and back up the volume if its data matters.
 
 A release is selected by the image digest in the selected cluster's
-`example/deployment.yaml`.
+`example/kustomization.yaml`.
 Revert that Git change to roll back while the earlier digest is still in the
 registry. The registry PVC keeps images when its pod is replaced; deleting the
 cluster loses them. Rebuild the app from a pushed commit and promote the new

@@ -4,3 +4,4 @@ __pycache__/
 .env
 *.dec.yaml
 *.key
+clusters/*/secrets/*.plain.yaml

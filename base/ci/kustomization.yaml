@@ -1,0 +1,5 @@
+resources:
+  - buildkit-config.yaml
+  - rbac.yaml
+  - workflow.yaml
+  - beadyeye-workflow.yaml

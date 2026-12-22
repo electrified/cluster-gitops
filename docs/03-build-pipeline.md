@@ -30,11 +30,19 @@ Each build moves `latest` to its image. The Workflow outputs the version and
 image reference with its digest, such as `localhost:5000/read-later@sha256:...`.
 The builder uses host networking so it can reach the registry at `localhost:5000`.
 
-Set `image` in `clusters/<cluster>/example/deployment.yaml` to that digest so
-the deployed version stays fixed when `latest` changes. Move
-`clusters/<cluster>/optional-apps/example.yaml` to
-`clusters/<cluster>/apps/example.yaml`, commit and push. Argo CD deploys the
-image:
+In `clusters/<cluster>/example/kustomization.yaml`, replace `newTag` with the
+digest reported by the Workflow:
+
+```yaml
+images:
+  - name: localhost:5000/read-later
+    digest: sha256:...
+```
+
+This keeps the deployed version fixed when `latest` changes. To enable the app,
+add `- ../optional-apps` under `resources` in
+`clusters/<cluster>/apps/kustomization.yaml`, then commit and push. Argo CD
+deploys the image:
 
 ```sh
 kubectl --context minikube -n example rollout status deployment/read-later --timeout=5m

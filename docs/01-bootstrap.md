@@ -2,10 +2,11 @@
 
 ## Inventory and configuration
 
-The static YAML under `bootstrap/<cluster>/` and `clusters/<cluster>/` defines desired
-state. Choose `minikube` or `k3s`. Edit repository URLs and branches in the root
-and child Applications; review image pins, resource requests and storage classes
-directly in YAML. Inspect the cluster using ordinary Kubernetes commands:
+The shared YAML under `base/` and `bootstrap/base/` defines the common setup.
+The overlays under `clusters/<cluster>/` and `bootstrap/<cluster>/` select
+Minikube or K3s. Edit repository URLs and branches in the shared Applications;
+review image pins, resource requests and storage classes in the base and
+overlays. Inspect the cluster using ordinary Kubernetes commands:
 
 ```sh
 kubectl --context minikube version
@@ -31,7 +32,7 @@ helm show values argo/argo-workflows --version 2.0.22
 ```
 
 Review its `singleNamespace`, CRD, client authentication and Service settings
-against the selected cluster's `apps/workflows.yaml`. The [chart documentation](https://github.com/argoproj/argo-helm/tree/main/charts/argo-workflows)
+against `base/apps/workflows.yaml`. The [chart documentation](https://github.com/argoproj/argo-helm/tree/main/charts/argo-workflows)
 includes version-specific CRD installation and Argo CD compatibility instructions.
 Archive required charts/images externally if recovery must work offline.
 
@@ -54,6 +55,7 @@ Create/edit them with `sops`; do not save plaintext to the repository.
 | Namespace | Secret | Contents |
 | --- | --- | --- |
 | argocd | cluster-gitops-repository | Read-only Git repository credential, if private |
+| beadyeye | github-token-secret | GitHub API token for the beadyeye chart |
 
 A private HTTPS Git repository Secret uses this shape (encrypt before saving):
 
@@ -77,18 +79,18 @@ Use a scoped identity. For SSH, use `sshPrivateKey` and configure verified host
 keys through Argo CD's known-hosts configuration. Match the repository URL exactly.
 See [private repositories](https://argo-cd.readthedocs.io/en/stable/user-guide/private-repositories/).
 
-Create the namespaces and apply each encrypted Secret explicitly before setup:
+The setup script creates the namespaces and applies each
+`clusters/<cluster>/secrets/*.enc.yaml` Secret before installing Argo CD. To
+apply rotated secrets without rerunning setup:
 
 ```sh
-kubectl --context minikube apply -f bootstrap/minikube/namespaces.yaml
 set -o pipefail
 sops --decrypt clusters/minikube/secrets/repository.enc.yaml | kubectl --context minikube apply -f -
 ```
 
 Use your actual encrypted filename and repeat for each Secret. Skip decryption
 if you use a public repository and have no secrets yet. Repeat these commands for
-rotation. The setup script does not restore secrets automatically. Store the age
-key independently and keep decrypted content out of Git.
+rotation. Store the age key independently and keep decrypted content out of Git.
 
 ## Bootstrap and access
 

@@ -1,0 +1,5 @@
+resources:
+  - ci.yaml
+  - registry.yaml
+  - registry-ui.yaml
+  - workflows.yaml

@@ -1,0 +1,16 @@
+resources:
+  - ../../../base/beadyeye-app
+patches:
+  - target:
+      kind: Application
+      name: beadyeye
+    patch: |-
+      - op: replace
+        path: /spec/source/helm/valuesObject/beadyeye/image/digest
+        value: replace-after-build
+      - op: replace
+        path: /spec/source/helm/valuesObject/beadyeye/persistentVolume/storageClass
+        value: local-path
+      - op: replace
+        path: /spec/source/helm/valuesObject/mongodb/persistentVolume/storageClass
+        value: local-path

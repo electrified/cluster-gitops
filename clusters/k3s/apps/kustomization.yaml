@@ -1,0 +1,11 @@
+resources:
+  - ../../../base/apps
+namePrefix: k3s-
+patches:
+  - target:
+      kind: Application
+      name: registry
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: clusters/k3s/registry

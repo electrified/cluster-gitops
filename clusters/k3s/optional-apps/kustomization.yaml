@@ -1,0 +1,10 @@
+resources:
+  - ../../../base/optional-apps
+patches:
+  - target:
+      kind: Application
+      name: example
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: clusters/k3s/example

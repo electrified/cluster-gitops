@@ -1,7 +1,7 @@
 # Cluster GitOps
 
 Argo CD and Argo Workflows build and deploy a [reading-list app](https://github.com/electrified/gitops-example-app)
-on Minikube or a single-node K3s cluster. The build reads an app commit from
+or [beadyeye](https://github.com/electrified/beadyeye) on Minikube or a single-node K3s cluster. The build reads an app commit from
 GitHub, runs its tests in the Docker build, pushes an image to the cluster's
 registry, and reports its digest. Argo CD deploys the digest recorded here.
 
@@ -22,8 +22,8 @@ kubectl --context k3s-server -n argocd get applications
 
 See [K3s setup](docs/k3s-registry.md) for the node configuration. Both scripts
 install Argo CD; each root Application installs Workflows, Distribution registry,
-the registry UI, and CI. The example app stays inactive until its first image
-has been built. Push this repository and the app repository before setup so
+the registry UI, and CI. App deployments stay inactive until their first images
+have been built. Push this repository and the app repository before setup so
 Argo CD and Workflows can read them. For a private configuration repository,
 configure [Argo CD repository credentials](docs/01-bootstrap.md).
 
@@ -80,7 +80,10 @@ kubectl --context minikube -n registry-ui port-forward svc/registry-ui 8081:80
 Open <http://localhost:8081>. See [Minikube registry](docs/02-registry.md) for
 details.
 
-Set `image` in the selected cluster's `example/deployment.yaml` to the
-Workflow's `localhost:5000/read-later@sha256:...` output. Move its
-`optional-apps/example.yaml` into `apps/`, commit and push. Argo CD will deploy
-the app. See [build and promotion](docs/03-build-pipeline.md) for details.
+Set `digest` in the selected cluster's `example/kustomization.yaml` to the
+Workflow's `sha256:...` output. Add `../optional-apps` to that cluster's
+`apps/kustomization.yaml`, commit and push. Argo CD will deploy the app. See
+[build and promotion](docs/03-build-pipeline.md) for details.
+
+To build and deploy beadyeye, see [beadyeye deployment](docs/beadyeye.md). Build
+and promote an image separately in each cluster because each has its own registry.
