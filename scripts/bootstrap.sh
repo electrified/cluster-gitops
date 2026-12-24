@@ -38,4 +38,5 @@ kubectl --context "$context" wait --for=condition=Established \
   crd/workflowtemplates.argoproj.io --timeout=10m
 kubectl --context "$context" -n argocd wait \
   --for=jsonpath='{.status.sync.status}'=Synced "application/$cluster-ci" --timeout=10m
+kubectl --context "$context" -n argo rollout status deployment/ci-artifacts --timeout=5m
 kubectl --context "$context" -n argocd get applications

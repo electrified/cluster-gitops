@@ -4,7 +4,11 @@ metadata:
   name: read-later-build
   namespace: argo
 spec:
-  entrypoint: build
+  entrypoint: pipeline
+  archiveLogs: true
+  artifactRepositoryRef:
+    configMap: ci-artifact-repository
+    key: artifacts
   serviceAccountName: image-build
   activeDeadlineSeconds: 3600
   arguments:
@@ -27,7 +31,17 @@ spec:
       configMap:
         name: buildkit-config
   templates:
-    - name: build
+    - name: pipeline
+      steps:
+        - - name: test
+            template: test
+        - - name: build
+            template: build
+            arguments:
+              parameters:
+                - name: commit
+                  value: '{{steps.test.outputs.parameters.commit}}'
+    - name: test
       inputs:
         artifacts:
           - name: source
@@ -43,13 +57,74 @@ spec:
                 key: password
       outputs:
         parameters:
+          - name: commit
+            valueFrom:
+              path: /tmp/commit
+              default: ""
+        artifacts:
+          - name: test-log
+            path: /tmp/test.log
+            archive:
+              none: {}
+            s3:
+              key: '{{workflow.name}}/{{workflow.uid}}/{{pod.name}}/test-log.txt'
+          - name: workspace
+            path: /tmp/workspace.tar.gz
+            archive:
+              none: {}
+            s3:
+              key: '{{workflow.name}}/{{workflow.uid}}/{{pod.name}}/workspace.tar.gz'
+      container:
+        image: golang:1.27.5
+        command: [bash, -ec]
+        workingDir: /workspace
+        args:
+          - |
+            set -o pipefail
+            git rev-parse HEAD > /tmp/commit
+            status=0
+            go test -v ./... 2>&1 | tee /tmp/test.log || status=$?
+            tar --exclude=.git --exclude=.gradle -czf /tmp/workspace.tar.gz .
+            exit "$status"
+        env:
+          - name: GOCACHE
+            value: /tmp/go-cache
+          - name: GOPATH
+            value: /tmp/go
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: '2'
+            memory: 4Gi
+    - name: build
+      inputs:
+        parameters:
+          - name: commit
+        artifacts:
+          - name: source
+            path: /workspace
+            git:
+              repo: https://github.com/electrified/gitops-example-app.git
+              revision: '{{inputs.parameters.commit}}'
+              usernameSecret:
+                name: github-git-credentials
+                key: username
+              passwordSecret:
+                name: github-git-credentials
+                key: password
+      outputs:
+        parameters:
           - name: image
             valueFrom:
               path: /tmp/image-reference
+              default: ""
             globalName: image
           - name: version
             valueFrom:
               path: /tmp/image-version
+              default: ""
             globalName: version
       container:
         image: moby/buildkit:v0.35.2-rootless
@@ -57,7 +132,7 @@ spec:
         args:
           - |
             version=${VERSION:-v$(date -u +%Y%m%d%H%M%S)}
-            buildctl-daemonless.sh build \
+            buildctl-daemonless.sh build --progress=plain \
               --frontend dockerfile.v0 \
               --local context=/workspace \
               --local dockerfile=/workspace \

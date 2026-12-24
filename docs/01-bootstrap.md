@@ -161,6 +161,7 @@ running setup.
 | --- | --- | --- |
 | argo | github-git-credentials | Shared GitHub credential for build workflows |
 | argocd | github-git-credentials | Shared GitHub credential template for Argo CD |
+| argo | ci-artifact-credentials | Access to persistent workflow logs, test reports and workspace archives |
 | beadyeye | github-token-secret | GitHub API token for the BeadyEye chart |
 
 ### Shared GitHub repository credentials

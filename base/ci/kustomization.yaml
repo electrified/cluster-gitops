@@ -1,4 +1,5 @@
 resources:
+  - artifact-storage.yaml
   - buildkit-config.yaml
   - rbac.yaml
   - workflow.yaml

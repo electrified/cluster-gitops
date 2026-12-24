@@ -2,8 +2,10 @@
 
 Argo CD and Argo Workflows build and deploy a [reading-list app](https://github.com/electrified/gitops-example-app)
 or [beadyeye](https://github.com/electrified/beadyeye) on Minikube or a single-node K3s cluster. The build reads an app commit from
-GitHub, runs its tests in the Docker build, pushes an image to the cluster's
-registry, and reports its digest. Argo CD deploys the digest recorded here.
+GitHub, runs its tests in a visible workflow step, pushes an image to the
+cluster's registry, and reports its digest. Argo CD deploys the digest recorded
+here. Test reports, logs and workspace archives are available in the
+[workflow artifacts](docs/03-build-pipeline.md#inspect-test-results-and-workspace).
 
 ## Setup
 
@@ -87,3 +89,6 @@ Workflow's `sha256:...` output. Add `../optional-apps` to that cluster's
 
 To build and deploy beadyeye, see [beadyeye deployment](docs/beadyeye.md). Build
 and promote an image separately in each cluster because each has its own registry.
+
+To run the same projects in Woodpecker alongside Argo Workflows, see the
+[Woodpecker setup and build guide](docs/woodpecker.md).

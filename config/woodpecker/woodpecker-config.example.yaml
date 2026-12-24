@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: woodpecker-config
+  namespace: woodpecker
+type: Opaque
+stringData:
+  admin: YOUR_GITHUB_USERNAME
+  host: https://woodpecker.example.com
+  github-client: YOUR_GITHUB_OAUTH_CLIENT_ID
+  github-secret: YOUR_GITHUB_OAUTH_CLIENT_SECRET
+  agent-secret: REPLACE_WITH_RANDOM_PASSWORD

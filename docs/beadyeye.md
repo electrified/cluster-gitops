@@ -28,6 +28,12 @@ prints `localhost:5000/beadyeye@sha256:...`. Pass `-p version=1.2.3` to choose
 a version. You can also submit `beadyeye-build` from the Workflows UI described
 in the [README](../README.md).
 
+The workflow runs `./gradlew test` in a dedicated step. Open the test node
+in Argo Workflows to inspect its Gradle HTML report, JUnit XML, test log and
+downloadable workspace, even after a test failure. See
+[inspect test results and workspace](03-build-pipeline.md#inspect-test-results-and-workspace)
+for the artifact storage setup and instructions.
+
 ## Deploy the app
 
 The Argo CD Application renders the Helm chart from the beadyeye repository.
