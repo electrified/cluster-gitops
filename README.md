@@ -91,4 +91,4 @@ To build and deploy beadyeye, see [beadyeye deployment](docs/beadyeye.md). Build
 and promote an image separately in each cluster because each has its own registry.
 
 To run the same projects in Woodpecker alongside Argo Workflows, see the
-[Woodpecker setup and build guide](docs/woodpecker.md).
+[private Woodpecker CLI setup](docs/woodpecker.md#run-privately-from-the-cli).

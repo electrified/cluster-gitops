@@ -15,7 +15,63 @@ The build log prints `localhost:5000/<image>@sha256:...` for promotion using the
 same cluster overlays as the Argo Workflows builds. The separate tag lets both
 build systems publish to the same repository without conflicting tags.
 
-## Enable Woodpecker on one cluster
+## Run privately from the CLI
+
+Use Woodpecker CLI 3.21.0 to run either pipeline directly on Kubernetes. The
+CLI creates the build pods using your current kubeconfig context and streams
+their logs in your terminal. This mode needs access to the Kubernetes API and
+outbound GitHub access from the cluster. It requires no Woodpecker server,
+OAuth app, webhook, or public ingress. Argo Workflows remains available for
+builds submitted through its UI and CLI. [Woodpecker CLI release](https://github.com/woodpecker-ci/woodpecker/releases/tag/v3.21.0)
+
+Check your current context and create the build namespace if needed. Cluster
+bootstrap already creates this namespace.
+
+```sh
+kubectl config current-context
+kubectl create namespace woodpecker --dry-run=client -o yaml | kubectl apply -f -
+```
+
+Run the following from either app checkout with a pushed `main` commit checked
+out. For the reading-list app, set `repo=electrified/gitops-example-app` and
+`private=false`. For BeadyEye, the example reuses the existing read-only GitHub
+credential from the K3s GitOps checkout. Adjust `credentials` for your checkout
+location and cluster.
+
+```bash
+(
+  set -e
+  repo=electrified/beadyeye
+  private=true
+  if [ "$private" = true ]; then
+    credentials=../cluster-gitops/clusters/k3s/secrets/argo/github-git-credentials.enc.yaml
+    CI_NETRC_USERNAME=$(sops --decrypt --extract '["stringData"]["username"]' "$credentials")
+    CI_NETRC_PASSWORD=$(sops --decrypt --extract '["stringData"]["password"]' "$credentials")
+    export CI_NETRC_USERNAME CI_NETRC_PASSWORD CI_NETRC_MACHINE=github.com
+  fi
+  woodpecker-cli exec --backend-engine kubernetes \
+    --backend-k8s-namespace woodpecker --backend-k8s-storage-rwx=false \
+    --repo "$repo" --repo-private "$private" \
+    --repo-clone-url "https://github.com/$repo.git" \
+    --commit-branch main --commit-ref refs/heads/main \
+    --commit-sha "$(git rev-parse HEAD)" \
+    --pipeline-event manual --pipeline-number "$(date +%s)" \
+    .woodpecker.yaml
+)
+```
+
+The CLI loads the pipeline YAML from your checkout. The pods clone the pushed
+commit from GitHub. Use a trusted local checkout and check the digest printed
+by the build before promoting it.
+
+## Enable the server UI and GitHub push triggers
+
+This optional setup needs a GitHub-reachable webhook URL. The OAuth callback
+is a browser redirect and can use `http://127.0.0.1:8000/authorize` over a local
+port-forward. Repository activation is separate. Woodpecker registers a
+webhook when activating a GitHub repository, and GitHub rejects loopback
+webhook URLs. Use the private CLI setup above while ingress is disabled.
+[GitHub loopback OAuth](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#loopback-redirect-urls) · [GitHub webhook restrictions](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/troubleshooting-webhooks#url-host-localhost-is-not-supported)
 
 1. Choose a Woodpecker HTTPS URL and create a GitHub **OAuth App** with the
    callback URL `https://<woodpecker-host>/authorize`. Use a GitHub account with
@@ -67,16 +123,26 @@ it from the cluster's `secrets/woodpecker/` directory.
 
 ## Inspect a failed run
 
-Open the failing step in Woodpecker to see its logs. The pipeline also packages
-the workspace on failure. For BeadyEye, the archive contains any Gradle HTML and
+Read the failing step's logs in your terminal or in the Woodpecker UI. With
+artifact uploads enabled, the pipeline packages the workspace on failure.
+For BeadyEye, the archive contains any Gradle HTML and
 JUnit XML generated under `build/reports/tests/test` and
 `build/test-results/test`. Open the extracted HTML report locally.
 
 The upload step uses the cluster's [CI artifact service](03-build-pipeline.md#artifact-storage).
 Create a private bucket named `woodpecker-artifacts` there and an S3 identity
-scoped to that bucket with upload permissions. In each Woodpecker repository's
-**Settings → Secrets**, add its `artifact_access_key` and `artifact_secret_key`.
-Enable them for push and manual events and limit them to the S3 plugin image.
-These credentials are only needed for workspace uploads. Use an authorized S3
-client to download `<repository>/<pipeline-number>/workspace.tar.gz` from that
-bucket after a failed run.
+scoped to that bucket with upload permissions. The pipeline expects
+`artifact_access_key` and `artifact_secret_key` when uploads are enabled.
+
+- For CLI runs, pass `--env WOODPECKER_UPLOAD_ARTIFACTS=true` and
+  `--secrets-file /path/to/woodpecker-secrets.yaml` before `.woodpecker.yaml`.
+  The secrets file is a YAML mapping from the two secret names to their values.
+  Keep it outside Git and restrict its file permissions.
+- For the server, set `WOODPECKER_ENVIRONMENT` to
+  `WOODPECKER_UPLOAD_ARTIFACTS:true` once both activated repositories have the
+  two S3 credentials in **Settings → Secrets**. Enable the credentials for
+  push and manual events and limit them to the S3 plugin image.
+
+Use an authorized S3 client to download
+`<repository>/<pipeline-number>/workspace.tar.gz` from that bucket after a failed
+run.
