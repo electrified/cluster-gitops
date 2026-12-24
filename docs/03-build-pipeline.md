@@ -3,6 +3,8 @@
 The source and Dockerfile live in [gitops-example-app](https://github.com/electrified/gitops-example-app).
 Push the app commit to GitHub before building it. The setup script for your
 cluster installs the registry and Argo Workflows. Its root Application owns CI.
+Install the [shared GitHub repository credentials](01-bootstrap.md#shared-github-repository-credentials)
+before building.
 Wait for `minikube-ci` or `k3s-ci` to sync:
 
 ```sh
@@ -54,5 +56,4 @@ replica and back up the volume if its data matters. Later releases only change
 the image digest in Git. Reverting that edit rolls back while the earlier image
 remains in the registry.
 
-The Workflow reads the app repository without credentials. For a private source,
-add a Git credential to its artifact as shown in the [Argo Git artifact example](https://github.com/argoproj/argo-workflows/blob/main/examples/input-artifact-git.yaml).
+The Workflow reads the source using the shared `github-git-credentials` Secret.

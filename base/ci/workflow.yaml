@@ -35,6 +35,12 @@ spec:
             git:
               repo: https://github.com/electrified/gitops-example-app.git
               revision: '{{workflow.parameters.revision}}'
+              usernameSecret:
+                name: github-git-credentials
+                key: username
+              passwordSecret:
+                name: github-git-credentials
+                key: password
       outputs:
         parameters:
           - name: image

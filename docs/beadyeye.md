@@ -2,7 +2,19 @@
 
 The shared CI Application installs `beadyeye-build` in both clusters. Its source
 repo is [beadyeye](https://github.com/electrified/beadyeye); push its Dockerfile
-and Helm chart changes before building or enabling the app. From that repo:
+and Helm chart changes before building or enabling the app.
+
+## Private repository credentials
+
+Follow the [shared GitHub repository credentials setup](01-bootstrap.md#shared-github-repository-credentials)
+once for each cluster. The BeadyEye build and Argo CD use the same repository
+credentials as the other GitHub repositories. The chart's runtime
+`github-token-secret` is configured in the deployment section below.
+
+## Build the image
+
+After the workflow template has synced and the credentials are installed,
+run from the BeadyEye repository:
 
 ```sh
 revision=$(git rev-parse HEAD)
@@ -16,25 +28,28 @@ prints `localhost:5000/beadyeye@sha256:...`. Pass `-p version=1.2.3` to choose
 a version. You can also submit `beadyeye-build` from the Workflows UI described
 in the [README](../README.md).
 
+## Deploy the app
+
 The Argo CD Application renders the Helm chart from the beadyeye repository.
 The shared Application supplies the local registry, disables ingress, and uses
 an existing `github-token-secret`; the cluster overlays supply the image digest
 and K3s storage class.
 
 Create an encrypted Kubernetes Secret for each cluster before enabling the app.
-Configure `.sops.yaml` as described in [bootstrap](01-bootstrap.md), then:
+Follow the [SOPS and age setup](01-bootstrap.md#configure-sops-and-age) if you
+have not done so already, then:
 
 ```sh
-mkdir -p clusters/minikube/secrets
-cp config/beadyeye-secret.example.yaml clusters/minikube/secrets/beadyeye.plain.yaml
-${EDITOR:-vi} clusters/minikube/secrets/beadyeye.plain.yaml
-sops --encrypt --filename-override clusters/minikube/secrets/beadyeye.enc.yaml \
-  clusters/minikube/secrets/beadyeye.plain.yaml > clusters/minikube/secrets/beadyeye.enc.yaml
-rm clusters/minikube/secrets/beadyeye.plain.yaml
+mkdir -p clusters/minikube/secrets/beadyeye
+cp config/beadyeye/github-token-secret.example.yaml clusters/minikube/secrets/beadyeye/github-token-secret.plain.yaml
+${EDITOR:-vi} clusters/minikube/secrets/beadyeye/github-token-secret.plain.yaml
+sops --encrypt --filename-override clusters/minikube/secrets/beadyeye/github-token-secret.enc.yaml \
+  clusters/minikube/secrets/beadyeye/github-token-secret.plain.yaml > clusters/minikube/secrets/beadyeye/github-token-secret.enc.yaml
+rm clusters/minikube/secrets/beadyeye/github-token-secret.plain.yaml
 scripts/setup.sh
 ```
 
-For K3s, use `clusters/k3s/secrets/beadyeye.enc.yaml` and
+For K3s, use `clusters/k3s/secrets/beadyeye/github-token-secret.enc.yaml` and
 `scripts/setup-k3s.sh k3s-server`. Setup decrypts and applies the Secret before
 Argo CD syncs; only the encrypted file belongs in Git. To rotate the token,
 edit the encrypted file with `sops` and rerun setup. The chart's old

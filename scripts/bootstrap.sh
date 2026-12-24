@@ -6,8 +6,8 @@ cluster="$1"
 context="$2"
 
 kubectl --context "$context" apply -f bootstrap/namespaces.yaml
-shopt -s nullglob
-for secret in clusters/"$cluster"/secrets/*.enc.yaml; do
+shopt -s nullglob globstar
+for secret in clusters/"$cluster"/secrets/**/*.enc.yaml; do
   sops --decrypt "$secret" | kubectl --context "$context" apply -f -
 done
 kubectl --context "$context" apply --server-side -n argocd \
