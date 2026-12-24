@@ -64,34 +64,42 @@ The CLI loads the pipeline YAML from your checkout. The pods clone the pushed
 commit from GitHub. Use a trusted local checkout and check the digest printed
 by the build before promoting it.
 
-## Enable the server UI and GitHub push triggers
+## Enable the private server UI
 
-This optional setup needs a GitHub-reachable webhook URL. The OAuth callback
-is a browser redirect and can use `http://127.0.0.1:8000/authorize` over a local
-port-forward. Repository activation is separate. Woodpecker registers a
+The chart uses a `ClusterIP` Service. Access the UI through a local port-forward.
+The OAuth callback is a browser redirect and can use the same loopback address.
+Repository activation has a separate prerequisite. Woodpecker registers a
 webhook when activating a GitHub repository, and GitHub rejects loopback
-webhook URLs. Use the private CLI setup above while ingress is disabled.
+webhook URLs. If you use an approved relay, it must accept the GitHub webhook
+and forward `/api/hook` with its original query string to Woodpecker. The UI
+and OAuth callback can stay private. Use the CLI setup above if you have no
+webhook endpoint and want to build directly from GitHub.
 [GitHub loopback OAuth](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#loopback-redirect-urls) · [GitHub webhook restrictions](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/troubleshooting-webhooks#url-host-localhost-is-not-supported)
 
-1. Choose a Woodpecker HTTPS URL and create a GitHub **OAuth App** with the
-   callback URL `https://<woodpecker-host>/authorize`. Use a GitHub account with
+1. Create a GitHub **OAuth App** with homepage `http://127.0.0.1:8000` and
+   callback URL `http://127.0.0.1:8000/authorize`. Use a GitHub account with
    admin access to both repositories so Woodpecker can register webhooks.
    See [Woodpecker's GitHub configuration](https://woodpecker-ci.org/docs/administration/configuration/forges/github).
-2. Configure the Secret below. Set `host` to the Woodpecker URL, `admin` to
-   your GitHub username, and fill in the OAuth client ID and secret. Generate a
-   random shared agent secret with `openssl rand -hex 32`.
+2. Configure the Secret below. Keep `host` at the loopback URL and set
+   `webhook-host` to the relay's HTTPS base URL, without `/api/hook`. Set
+   `admin` to your GitHub username, fill in the OAuth client ID and secret, and
+   generate a random shared agent secret with `openssl rand -hex 32`.
 3. Add `- ../../../base/woodpecker` under `resources` in the selected cluster's
    `apps/kustomization.yaml`. Commit and push the GitOps changes and each app's
    `.woodpecker.yaml`. The Argo CD Application installs the official Helm chart
    with a server, persistent SQLite storage, and one Kubernetes agent.
-4. Route your HTTPS hostname to `woodpecker-server` Service port `80` in the
-   `woodpecker` namespace. GitHub needs to reach this URL for push builds. Only
-   the HTTP Service port is needed at the ingress. The agent uses the separate
-   gRPC port inside the cluster.
+4. From a terminal on the machine running your browser, forward the UI and open
+   `http://127.0.0.1:8000`:
+
+   ```sh
+   kubectl -n woodpecker port-forward --address 127.0.0.1 svc/woodpecker-server 8000:80
+   ```
+
 5. Sign in and activate `electrified/beadyeye` and
    `electrified/gitops-example-app`. Leave the pipeline path at its default.
-   Enable push events and leave pull request events disabled for these builds.
-   Start a manual run on `main` and check the image digest in the build log.
+   Leave pull request events disabled for these builds. For a manual-only
+   setup, disable push events under repository hook settings. Start a manual
+   run on `main` and check the image digest in the build log.
 
 ### Install the OAuth and agent Secret
 

@@ -14,6 +14,10 @@ spec:
       valuesObject:
         server:
           createAgentSecret: false
+          service:
+            type: ClusterIP
+          ingress:
+            enabled: false
           env:
             WOODPECKER_GITHUB: "true"
             WOODPECKER_OPEN: "false"
@@ -28,6 +32,12 @@ spec:
                 secretKeyRef:
                   name: woodpecker-config
                   key: host
+            WOODPECKER_EXPERT_WEBHOOK_HOST:
+              valueFrom:
+                secretKeyRef:
+                  name: woodpecker-config
+                  key: webhook-host
+                  optional: true
             WOODPECKER_GITHUB_CLIENT:
               valueFrom:
                 secretKeyRef:

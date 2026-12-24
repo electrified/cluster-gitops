@@ -6,7 +6,8 @@ metadata:
 type: Opaque
 stringData:
   admin: YOUR_GITHUB_USERNAME
-  host: https://woodpecker.example.com
+  host: http://127.0.0.1:8000
+  webhook-host: ""
   github-client: YOUR_GITHUB_OAUTH_CLIENT_ID
   github-secret: YOUR_GITHUB_OAUTH_CLIENT_SECRET
   agent-secret: REPLACE_WITH_RANDOM_PASSWORD
