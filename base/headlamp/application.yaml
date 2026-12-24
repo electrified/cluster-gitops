@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: headlamp
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://kubernetes-sigs.github.io/headlamp/
+    chart: headlamp
+    targetRevision: "0.47.0"
+    helm:
+      releaseName: headlamp
+      valuesObject:
+        service:
+          type: ClusterIP
+        ingress:
+          enabled: false
+        clusterRoleBinding:
+          create: false
+        extraManifests:
+          - |
+            apiVersion: v1
+            kind: ServiceAccount
+            metadata:
+              name: headlamp-viewer
+              namespace: headlamp
+            automountServiceAccountToken: false
+          - |
+            apiVersion: rbac.authorization.k8s.io/v1
+            kind: ClusterRoleBinding
+            metadata:
+              name: headlamp-viewer
+            roleRef:
+              apiGroup: rbac.authorization.k8s.io
+              kind: ClusterRole
+              name: view
+            subjects:
+              - kind: ServiceAccount
+                name: headlamp-viewer
+                namespace: headlamp
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: headlamp
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
