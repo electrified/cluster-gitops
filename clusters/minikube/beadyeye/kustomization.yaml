@@ -1,10 +1,10 @@
 resources:
-  - ../../../base/beadyeye-app
+  - ../../../base/beadyeye
 patches:
   - target:
       kind: Application
       name: beadyeye
     patch: |-
       - op: replace
-        path: /spec/source/helm/valuesObject/beadyeye/image/digest
+        path: /spec/source/helm/valuesObject/beadyeye/image/tag
         value: replace-after-build

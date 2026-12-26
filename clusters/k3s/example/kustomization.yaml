@@ -3,7 +3,7 @@ resources:
   - ingress.yaml
 images:
   - name: localhost:5000/read-later
-    digest: sha256:dbe82cab1b1b88e65eb30b13e625231c3a9f3cf1158bd1c10949fe9aea4cec23
+    newTag: v20261224000703
 patches:
   - target:
       kind: PersistentVolumeClaim

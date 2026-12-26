@@ -3,7 +3,7 @@
 Argo CD and Argo Workflows build and deploy a [reading-list app](https://github.com/electrified/gitops-example-app)
 or [beadyeye](https://github.com/electrified/beadyeye) on Minikube or a single-node K3s cluster. The build reads an app commit from
 GitHub, runs its tests in a visible workflow step, pushes an image to the
-cluster's registry, and reports its digest. Argo CD deploys the digest recorded
+cluster's registry, and reports its version and digest. Argo CD deploys the image reference recorded
 here. Test reports, logs and workspace archives are available in the
 [workflow artifacts](docs/03-build-pipeline.md#inspect-test-results-and-workspace).
 
@@ -71,8 +71,7 @@ Choose namespace `argo`, open **Workflow Templates → read-later-build**, and
 select **Submit**. Set `revision` to the full pushed app commit SHA (run
 `git rev-parse HEAD` in the app checkout to get it). The Workflow page shows its
 logs, version, and image digest. Leave `version` blank for a generated timestamp
-tag, or enter a version such as `1.2.3`. The build also updates the `latest` tag,
-while deployment uses the reported digest.
+tag, or enter a version such as `1.2.3`. The build also updates the `latest` tag.
 
 To browse built images in the registry UI, run with your cluster context:
 
@@ -83,8 +82,8 @@ kubectl --context minikube -n registry-ui port-forward svc/registry-ui 8081:80
 Open <http://localhost:8081>. See [Minikube registry](docs/02-registry.md) for
 details.
 
-Set `digest` in the selected cluster's `example/kustomization.yaml` to the
-Workflow's `sha256:...` output. Add `../optional-apps` to that cluster's
+Record the Workflow's version tag on K3s or its digest on Minikube in the
+cluster's `example/kustomization.yaml`. Add `../optional-apps` to that cluster's
 `apps/kustomization.yaml`, commit and push. Argo CD will deploy the app. See
 [build and promotion](docs/03-build-pipeline.md) for details.
 

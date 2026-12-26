@@ -1,13 +1,13 @@
 resources:
-  - ../../../base/beadyeye-app
+  - ../../../base/beadyeye
 patches:
   - target:
       kind: Application
       name: beadyeye
     patch: |-
       - op: replace
-        path: /spec/source/helm/valuesObject/beadyeye/image/digest
-        value: replace-after-build
+        path: /spec/source/helm/valuesObject/beadyeye/image/tag
+        value: v20261226224418
       - op: replace
         path: /spec/source/helm/valuesObject/beadyeye/ingress
         value:

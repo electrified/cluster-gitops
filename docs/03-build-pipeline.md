@@ -33,8 +33,8 @@ Each build moves `latest` to its image. The Workflow outputs the version and
 image reference with its digest, such as `localhost:5000/read-later@sha256:...`.
 The builder uses host networking so it can reach the registry at `localhost:5000`.
 
-In `clusters/<cluster>/example/kustomization.yaml`, replace `newTag` with the
-digest reported by the Workflow:
+In `clusters/k3s/example/kustomization.yaml`, set `newTag` to the Workflow's
+`version` output. On Minikube, replace `newTag` with the Workflow's `digest`.
 
 ```yaml
 images:
@@ -42,7 +42,8 @@ images:
     digest: sha256:...
 ```
 
-This keeps the deployed version fixed when `latest` changes. To enable the app,
+Use a fresh version tag for each build so previous releases stay available for
+rollback. To enable the app,
 add `- ../optional-apps` under `resources` in
 `clusters/<cluster>/apps/kustomization.yaml`, then commit and push. Argo CD
 deploys the image:
@@ -54,7 +55,7 @@ kubectl --context minikube -n example port-forward svc/read-later 8080:80
 
 Open <http://localhost:8080>. The app stores its links on a 1 GiB PVC. Keep one
 replica and back up the volume if its data matters. Later releases only change
-the image digest in Git. Reverting that edit rolls back while the earlier image
+the image tag or digest in Git. Reverting that edit rolls back while the earlier image
 remains in the registry.
 
 The Workflow reads the source using the shared `github-git-credentials` Secret.

@@ -15,7 +15,7 @@ spec:
           image:
             repository: localhost:5000/beadyeye
             pullPolicy: IfNotPresent
-            digest: replace-after-build
+            tag: replace-after-build
           ingress:
             enabled: false
           persistentVolume:

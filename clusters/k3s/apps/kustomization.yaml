@@ -3,6 +3,7 @@ resources:
   - ../../../base/headlamp
   - ../cert-manager
   - ../optional-apps
+  - ../beadyeye
 namePrefix: k3s-
 patches:
   - target:

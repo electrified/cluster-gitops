@@ -38,7 +38,7 @@ for the artifact storage setup and instructions.
 
 The Argo CD Application renders the Helm chart from the beadyeye repository.
 The shared Application supplies the local registry, disables ingress, and uses
-an existing `github-token-secret`; the cluster overlays supply the image digest
+an existing `github-token-secret`; the cluster overlays supply the image tag
 and K3s storage class.
 
 Create an encrypted Kubernetes Secret for each cluster before enabling the app.
@@ -61,16 +61,16 @@ Argo CD syncs; only the encrypted file belongs in Git. To rotate the token,
 edit the encrypted file with `sops` and rerun setup. The chart's old
 `helm/secrets.enc.yaml` is not read by Argo CD.
 
-In `clusters/<cluster>/beadyeye-app/kustomization.yaml`, replace
-`replace-after-build` with the workflow's `sha256:...` digest:
+In `clusters/<cluster>/beadyeye/kustomization.yaml`, set the image tag to the
+workflow's `version` output from that cluster.
 
 ```yaml
 - op: replace
-  path: /spec/source/helm/valuesObject/beadyeye/image/digest
-  value: sha256:...
+  path: /spec/source/helm/valuesObject/beadyeye/image/tag
+  value: v20261226224418
 ```
 
-Add `- ../beadyeye-app` under `resources` in that cluster's
+Add `- ../beadyeye` under `resources` in that cluster's
 `apps/kustomization.yaml`, then commit and push. This enables beadyeye and its
 MongoDB database without enabling the reading-list example. To check it:
 
@@ -80,7 +80,11 @@ kubectl --context minikube -n beadyeye rollout status deployment/minikube-beadye
 kubectl --context minikube -n beadyeye port-forward svc/minikube-beadyeye 8080:80
 ```
 
-Open <http://localhost:8080>. Both the Git checkout data and MongoDB use 1 Gi
-PVCs. Back up those volumes before replacing a cluster. Build and promote an
-image in each cluster separately; the registries are independent. For K3s,
-replace `minikube-beadyeye` in the commands with `k3s-beadyeye`.
+On Minikube, open <http://localhost:8080>. On Orinoco, run the rollout checks
+with context `orinoco` and deployment names `k3s-beadyeye-mongodb` and
+`k3s-beadyeye`, then open [BeadyEye over HTTPS](https://beadyeye.cluster.badgerfields.internal).
+Use the shared CA from the [cluster access guide](cluster-access.md#trust-orinocos-https-services).
+
+Both the Git checkout data and MongoDB use 1 Gi PVCs. Back up those volumes
+before replacing a cluster. Build and promote an image in each cluster
+separately because each cluster has its own registry.
