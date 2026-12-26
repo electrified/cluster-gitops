@@ -75,16 +75,29 @@ Add `- ../beadyeye` under `resources` in that cluster's
 MongoDB database without enabling the reading-list example. To check it:
 
 ```sh
-kubectl --context minikube -n beadyeye rollout status deployment/minikube-beadyeye-mongodb --timeout=5m
-kubectl --context minikube -n beadyeye rollout status deployment/minikube-beadyeye --timeout=5m
-kubectl --context minikube -n beadyeye port-forward svc/minikube-beadyeye 8080:80
+kubectl --context minikube -n beadyeye rollout status deployment/beadyeye-mongodb --timeout=5m
+kubectl --context minikube -n beadyeye rollout status deployment/beadyeye --timeout=5m
+kubectl --context minikube -n beadyeye port-forward svc/beadyeye 8080:80
 ```
 
 On Minikube, open <http://localhost:8080>. On Orinoco, run the rollout checks
-with context `orinoco` and deployment names `k3s-beadyeye-mongodb` and
-`k3s-beadyeye`, then open [BeadyEye over HTTPS](https://beadyeye.cluster.badgerfields.internal).
+with context `orinoco`, then open [BeadyEye over HTTPS](https://beadyeye.cluster.badgerfields.internal).
 Use the shared CA from the [cluster access guide](cluster-access.md#trust-orinocos-https-services).
 
 Both the Git checkout data and MongoDB use 1 Gi PVCs. Back up those volumes
 before replacing a cluster. Build and promote an image in each cluster
 separately because each cluster has its own registry.
+
+## Migrate an installation with prefixed resource names
+
+The Helm release name is `beadyeye` on both clusters. The new deployments use
+the `beadyeye-pvc` and `beadyeye-mongodb-pvc` claims. Existing installations
+with `k3s-` or `minikube-` claims need a storage cutover before syncing the rename.
+
+Pause automated sync for the root and BeadyEye Applications during the cutover.
+Scale down the old BeadyEye deployment before its MongoDB deployment and wait
+for both sets of pods to stop. Back up both volumes and restore their contents
+to the new claims before starting the new deployments. On Orinoco, remove the
+old ingress when switching traffic so only one route serves the hostname.
+Keep the old claims until you have verified the app and its data, then remove
+the old workloads and resume automated sync.
