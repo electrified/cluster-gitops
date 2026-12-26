@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: read-later
+  namespace: example
+  annotations:
+    cert-manager.io/cluster-issuer: orinoco-internal-ca
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - example.cluster.badgerfields.internal
+      secretName: example-tls
+  rules:
+    - host: example.cluster.badgerfields.internal
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: read-later
+                port:
+                  name: http

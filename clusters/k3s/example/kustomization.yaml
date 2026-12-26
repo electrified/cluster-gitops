@@ -1,5 +1,6 @@
 resources:
   - ../../../base/example
+  - ingress.yaml
 images:
   - name: localhost:5000/read-later
     newTag: replace-after-build

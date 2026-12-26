@@ -89,3 +89,33 @@ If the client certificate expires, retrieve a fresh kubeconfig and update
 the cluster credentials in your local configuration.
 
 See the [K3s cluster access documentation](https://docs.k3s.io/cluster-access).
+
+## Trust Orinoco's HTTPS services
+
+Cert-manager's `orinoco-internal-ca` ClusterIssuer signs the certificates
+Traefik serves for these LAN hostnames:
+
+| Service | Hostname |
+| --- | --- |
+| BeadyEye | `beadyeye.cluster.badgerfields.internal` |
+| Registry UI | `registry-ui.cluster.badgerfields.internal` |
+| Headlamp | `headlamp.cluster.badgerfields.internal` |
+| Reading-list example | `example.cluster.badgerfields.internal` |
+| Woodpecker | `woodpecker.cluster.badgerfields.internal` |
+
+BeadyEye, the example app, and Woodpecker serve HTTPS once their deployments
+are enabled. Orinoco's BIND wildcard already resolves these names to Traefik.
+
+Export the public CA certificate once per browser trust store:
+
+```sh
+kubectl --context orinoco -n cert-manager get secret woodpecker-ca \
+  -o jsonpath='{.data.tls\.crt}' | base64 --decode > orinoco-internal-ca.crt
+```
+
+Import `orinoco-internal-ca.crt` as a trusted CA in the store used by your
+browser. This is the original Woodpecker CA, so an existing import also
+trusts the new hostnames. Cert-manager issues and renews a separate server
+certificate for each Ingress. Back up the `cert-manager/woodpecker-ca` Secret
+securely if you want to preserve trust through a cluster rebuild. The Secret
+contains the CA signing key. [cert-manager CA issuer](https://cert-manager.io/docs/configuration/ca/)

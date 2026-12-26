@@ -1,6 +1,7 @@
 resources:
   - ../../../base/apps
   - ../../../base/headlamp
+  - ../cert-manager
 namePrefix: k3s-
 patches:
   - target:
@@ -10,3 +11,32 @@ patches:
       - op: replace
         path: /spec/source/path
         value: clusters/k3s/registry
+  - target:
+      kind: Application
+      name: registry-ui
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: clusters/k3s/registry-ui
+  - target:
+      kind: Application
+      name: headlamp
+    patch: |-
+      - op: replace
+        path: /spec/source/helm/valuesObject/ingress
+        value:
+          enabled: true
+          ingressClassName: traefik
+          annotations:
+            cert-manager.io/cluster-issuer: orinoco-internal-ca
+            traefik.ingress.kubernetes.io/router.entrypoints: websecure
+            traefik.ingress.kubernetes.io/router.tls: "true"
+          hosts:
+            - host: headlamp.cluster.badgerfields.internal
+              paths:
+                - path: /
+                  type: Prefix
+          tls:
+            - hosts:
+                - headlamp.cluster.badgerfields.internal
+              secretName: headlamp-tls

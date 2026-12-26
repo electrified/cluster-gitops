@@ -1,0 +1,28 @@
+resources:
+  - ../../../base/woodpecker
+patches:
+  - target:
+      kind: Application
+      name: woodpecker
+    patch: |-
+      - op: replace
+        path: /spec/source/helm/valuesObject/server/env/WOODPECKER_HOST
+        value: https://woodpecker.cluster.badgerfields.internal
+      - op: replace
+        path: /spec/source/helm/valuesObject/server/ingress
+        value:
+          enabled: true
+          ingressClassName: traefik
+          annotations:
+            traefik.ingress.kubernetes.io/router.entrypoints: websecure
+            traefik.ingress.kubernetes.io/router.tls: "true"
+          hosts:
+            - host: woodpecker.cluster.badgerfields.internal
+              paths:
+                - path: /
+          tls:
+            - hosts:
+                - woodpecker.cluster.badgerfields.internal
+              secretName: woodpecker-tls
+          grpc:
+            enabled: false

@@ -66,40 +66,55 @@ by the build before promoting it.
 
 ## Enable the private server UI
 
-The chart uses a `ClusterIP` Service. Access the UI through a local port-forward.
-The OAuth callback is a browser redirect and can use the same loopback address.
-Repository activation has a separate prerequisite. Woodpecker registers a
-webhook when activating a GitHub repository, and GitHub rejects loopback
-webhook URLs. If you use an approved relay, it must accept the GitHub webhook
-and forward `/api/hook` with its original query string to Woodpecker. The UI
-and OAuth callback can stay private. Use the CLI setup above if you have no
-webhook endpoint and want to build directly from GitHub.
-[GitHub loopback OAuth](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#loopback-redirect-urls) · [GitHub webhook restrictions](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/troubleshooting-webhooks#url-host-localhost-is-not-supported)
+On K3s, the Woodpecker overlay routes the UI through Traefik at
+`https://woodpecker.cluster.badgerfields.internal`. Orinoco's BIND wildcard
+resolves the hostname to the LAN address `192.168.1.9`. The in-cluster agent
+uses Woodpecker's `ClusterIP` Service for gRPC.
 
-1. Create a GitHub **OAuth App** with homepage `http://127.0.0.1:8000` and
-   callback URL `http://127.0.0.1:8000/authorize`. Use a GitHub account with
-   admin access to both repositories so Woodpecker can register webhooks.
-   See [Woodpecker's GitHub configuration](https://woodpecker-ci.org/docs/administration/configuration/forges/github).
-2. Configure the Secret below. Keep `host` at the loopback URL and set
-   `webhook-host` to the relay's HTTPS base URL, without `/api/hook`. Set
-   `admin` to your GitHub username, fill in the OAuth client ID and secret, and
-   generate a random shared agent secret with `openssl rand -hex 32`.
-3. Add `- ../../../base/woodpecker` under `resources` in the selected cluster's
-   `apps/kustomization.yaml`. Commit and push the GitOps changes and each app's
-   `.woodpecker.yaml`. The Argo CD Application installs the official Helm chart
-   with a server, persistent SQLite storage, and one Kubernetes agent.
-4. From a terminal on the machine running your browser, forward the UI and open
-   `http://127.0.0.1:8000`:
+GitHub repository activation requires a separate webhook endpoint. An approved
+relay must forward `/api/hook` with its original query string. The browser can
+reach the OAuth callback on the LAN. GitHub needs to reach only the webhook
+endpoint. The CLI setup remains available for direct GitHub builds without a
+webhook endpoint. [GitHub webhook restrictions](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/troubleshooting-webhooks#url-host-localhost-is-not-supported)
+
+1. Create a GitHub **OAuth App** with homepage
+   `https://woodpecker.cluster.badgerfields.internal` and callback
+   `https://woodpecker.cluster.badgerfields.internal/authorize`. Use a GitHub
+   account with admin access to both repositories. [Woodpecker's GitHub configuration](https://woodpecker-ci.org/docs/administration/configuration/forges/github)
+2. Install the OAuth and agent Secret below. Set `admin` to your GitHub
+   username and fill in the OAuth client ID and secret. Generate a random
+   shared agent secret with `openssl rand -hex 32`. The K3s overlay sets the
+   server URL, so the example's `host` entry is only used with the shared base.
+   Set `webhook-host` to the approved relay's HTTPS base URL if using GitHub
+   repository activation.
+3. The `orinoco-internal-ca` ClusterIssuer issues and renews the hostname
+   certificate in `woodpecker-tls`, which Traefik serves. Wait for the
+   certificate and import the [shared Orinoco CA](cluster-access.md#trust-orinocos-https-services)
+   if your browser does not already trust it:
 
    ```sh
-   kubectl -n woodpecker port-forward --address 127.0.0.1 svc/woodpecker-server 8000:80
+   kubectl --context orinoco -n woodpecker wait --for=condition=Ready \
+     certificate/woodpecker-tls --timeout=2m
    ```
 
-5. Sign in and activate `electrified/beadyeye` and
+4. Add `- ../woodpecker` under `resources` in
+   `clusters/k3s/apps/kustomization.yaml`. Commit and push the GitOps changes
+   and each app's `.woodpecker.yaml`. Argo CD installs the server, persistent
+   SQLite storage, and one Kubernetes agent. Open the LAN URL once they roll out.
+5. After configuring the webhook endpoint, sign in and activate `electrified/beadyeye` and
    `electrified/gitops-example-app`. Leave the pipeline path at its default.
    Leave pull request events disabled for these builds. For a manual-only
    setup, disable push events under repository hook settings. Start a manual
    run on `main` and check the image digest in the build log.
+
+For port-forward access on another cluster, include `../../../base/woodpecker`
+in that cluster's app resources instead, keep `host: http://127.0.0.1:8000`
+in the Secret, and use `http://127.0.0.1:8000/authorize` as the OAuth callback.
+Open the loopback URL while the port-forward is running:
+
+```sh
+kubectl -n woodpecker port-forward --address 127.0.0.1 svc/woodpecker-server 8000:80
+```
 
 ### Install the OAuth and agent Secret
 
@@ -113,7 +128,7 @@ For K3s, use the context name from your kubeconfig.
   set -o pipefail
   umask 077
   cluster=k3s
-  context=k3s-server
+  context=orinoco
   path="clusters/$cluster/secrets/woodpecker/woodpecker-config"
   mkdir -p "$(dirname "$path")"
   cp config/woodpecker/woodpecker-config.example.yaml "$path.plain.yaml"

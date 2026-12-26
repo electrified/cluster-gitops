@@ -9,6 +9,24 @@ patches:
         path: /spec/source/helm/valuesObject/beadyeye/image/digest
         value: replace-after-build
       - op: replace
+        path: /spec/source/helm/valuesObject/beadyeye/ingress
+        value:
+          enabled: true
+          className: traefik
+          annotations:
+            cert-manager.io/cluster-issuer: orinoco-internal-ca
+            traefik.ingress.kubernetes.io/router.entrypoints: websecure
+            traefik.ingress.kubernetes.io/router.tls: "true"
+          hosts:
+            - host: beadyeye.cluster.badgerfields.internal
+              paths:
+                - path: /
+                  pathType: Prefix
+          tls:
+            - hosts:
+                - beadyeye.cluster.badgerfields.internal
+              secretName: beadyeye-tls
+      - op: replace
         path: /spec/source/helm/valuesObject/beadyeye/persistentVolume/storageClass
         value: local-path
       - op: replace

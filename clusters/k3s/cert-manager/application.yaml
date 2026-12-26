@@ -1,0 +1,92 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: oci://quay.io/jetstack/charts/cert-manager
+    targetRevision: v1.22.0
+    path: .
+    helm:
+      releaseName: cert-manager
+      valuesObject:
+        crds:
+          enabled: true
+          keep: true
+        extraObjects:
+          - |
+            apiVersion: cert-manager.io/v1
+            kind: Issuer
+            metadata:
+              name: woodpecker-bootstrap-ca
+              namespace: cert-manager
+              annotations:
+                argocd.argoproj.io/sync-wave: "1"
+            spec:
+              selfSigned: {}
+          - |
+            apiVersion: cert-manager.io/v1
+            kind: Certificate
+            metadata:
+              name: woodpecker-ca
+              namespace: cert-manager
+              annotations:
+                argocd.argoproj.io/sync-wave: "1"
+            spec:
+              isCA: true
+              commonName: Orinoco Woodpecker CA
+              secretName: woodpecker-ca
+              duration: 43800h
+              renewBefore: 720h
+              privateKey:
+                algorithm: ECDSA
+                size: 256
+                rotationPolicy: Never
+              issuerRef:
+                name: woodpecker-bootstrap-ca
+                kind: Issuer
+          - |
+            apiVersion: cert-manager.io/v1
+            kind: ClusterIssuer
+            metadata:
+              name: orinoco-internal-ca
+              annotations:
+                argocd.argoproj.io/sync-wave: "1"
+            spec:
+              ca:
+                secretName: woodpecker-ca
+          - |
+            apiVersion: cert-manager.io/v1
+            kind: Certificate
+            metadata:
+              name: woodpecker-tls
+              namespace: woodpecker
+              annotations:
+                argocd.argoproj.io/sync-wave: "1"
+            spec:
+              secretName: woodpecker-tls
+              dnsNames:
+                - woodpecker.cluster.badgerfields.internal
+              duration: 2160h
+              renewBefore: 720h
+              privateKey:
+                algorithm: ECDSA
+                size: 256
+                rotationPolicy: Always
+              issuerRef:
+                name: orinoco-internal-ca
+                kind: ClusterIssuer
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
+    retry:
+      limit: 5
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
