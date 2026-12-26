@@ -50,8 +50,9 @@ argo submit -n argo --from workflowtemplate/read-later-build \
   -p revision=FULL_APP_COMMIT --watch
 ```
 
-You can also submit it from the Argo Workflows UI. Forward the server in one
-terminal:
+You can also submit it from the Argo Workflows UI. On Orinoco, use the
+[Argo Workflows HTTPS endpoint and login instructions](docs/cluster-access.md#sign-in-to-argo-workflows).
+On Minikube, forward the server in one terminal:
 
 ```sh
 kubectl --context minikube -n argo port-forward svc/argo-workflows-server 2746:2746

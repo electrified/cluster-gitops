@@ -2,6 +2,7 @@ resources:
   - ../../../base/apps
   - ../../../base/headlamp
   - ../cert-manager
+  - ../optional-apps
 namePrefix: k3s-
 patches:
   - target:
@@ -18,6 +19,28 @@ patches:
       - op: replace
         path: /spec/source/path
         value: clusters/k3s/registry-ui
+  - target:
+      kind: Application
+      name: workflows
+    patch: |-
+      - op: replace
+        path: /spec/source/helm/valuesObject/server/secure
+        value: false
+      - op: replace
+        path: /spec/source/helm/valuesObject/server/ingress
+        value:
+          enabled: true
+          ingressClassName: traefik
+          annotations:
+            cert-manager.io/cluster-issuer: orinoco-internal-ca
+            traefik.ingress.kubernetes.io/router.entrypoints: websecure
+            traefik.ingress.kubernetes.io/router.tls: "true"
+          hosts:
+            - argo.cluster.badgerfields.internal
+          tls:
+            - hosts:
+                - argo.cluster.badgerfields.internal
+              secretName: argo-workflows-tls
   - target:
       kind: Application
       name: headlamp

@@ -92,16 +92,18 @@ See the [K3s cluster access documentation](https://docs.k3s.io/cluster-access).
 
 ## Trust Orinoco's HTTPS services
 
-Cert-manager's `orinoco-internal-ca` ClusterIssuer signs the certificates
-Traefik serves for these LAN hostnames:
+Cert-manager's `orinoco-internal-ca` ClusterIssuer signs the certificates for
+these HTTPS-only LAN endpoints.
 
-| Service | Hostname |
+| Service | URL |
 | --- | --- |
-| BeadyEye | `beadyeye.cluster.badgerfields.internal` |
-| Registry UI | `registry-ui.cluster.badgerfields.internal` |
-| Headlamp | `headlamp.cluster.badgerfields.internal` |
-| Reading-list example | `example.cluster.badgerfields.internal` |
-| Woodpecker | `woodpecker.cluster.badgerfields.internal` |
+| Argo Workflows | <https://argo.cluster.badgerfields.internal> |
+| Argo CD | <https://argocd.cluster.badgerfields.internal> |
+| BeadyEye | <https://beadyeye.cluster.badgerfields.internal> |
+| Registry UI | <https://registry-ui.cluster.badgerfields.internal> |
+| Headlamp | <https://headlamp.cluster.badgerfields.internal> |
+| Reading-list example | <https://example.cluster.badgerfields.internal> |
+| Woodpecker | <https://woodpecker.cluster.badgerfields.internal> |
 
 BeadyEye, the example app, and Woodpecker serve HTTPS once their deployments
 are enabled. Orinoco's BIND wildcard already resolves these names to Traefik.
@@ -116,6 +118,36 @@ kubectl --context orinoco -n cert-manager get secret woodpecker-ca \
 Import `orinoco-internal-ca.crt` as a trusted CA in the store used by your
 browser. This is the original Woodpecker CA, so an existing import also
 trusts the new hostnames. Cert-manager issues and renews a separate server
-certificate for each Ingress. Back up the `cert-manager/woodpecker-ca` Secret
+certificate for each hostname. Back up the `cert-manager/woodpecker-ca` Secret
 securely if you want to preserve trust through a cluster rebuild. The Secret
 contains the CA signing key. [cert-manager CA issuer](https://cert-manager.io/docs/configuration/ca/)
+
+## Sign in to Argo Workflows
+
+Generate a one-hour token in the `argo` namespace.
+
+```sh
+kubectl --context orinoco -n argo create token argo-workflows-server --duration=1h
+```
+
+Open [Argo Workflows](https://argo.cluster.badgerfields.internal) and paste
+`Bearer ` followed by the token into the login field. Keep the token private.
+
+## Sign in to Argo CD
+
+Open [Argo CD](https://argocd.cluster.badgerfields.internal) and sign in with
+your Argo CD account. On a fresh installation, use the `admin` credentials
+from [Argo CD bootstrap](01-bootstrap.md#bootstrap-and-access).
+
+## Sign in to Headlamp
+
+Once your browser trusts the [Orinoco CA](#trust-orinocos-https-services),
+generate a one-hour token for the read-only `headlamp-viewer` service account:
+
+```sh
+kubectl --context orinoco -n headlamp create token headlamp-viewer --duration=1h
+```
+
+Open [Headlamp](https://headlamp.cluster.badgerfields.internal) and paste the
+token into the login field. Keep the token private and rerun the command when
+it expires.
