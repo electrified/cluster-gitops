@@ -5,7 +5,7 @@ Push the app commit to GitHub before building it. The setup script for your
 cluster installs the registry and Argo Workflows. Its root Application owns CI.
 Install the [shared GitHub repository credentials](01-bootstrap.md#shared-github-repository-credentials)
 before building.
-Wait for `minikube-ci` or `k3s-ci` to sync:
+Wait for `minikube-ci` or `ci` to sync:
 
 ```sh
 kubectl --context minikube -n argocd get applications
@@ -115,7 +115,7 @@ to be ready before submitting a new workflow:
 
 ```sh
 kubectl --context k3s-server -n argo rollout status deployment/ci-artifacts --timeout=5m
-kubectl --context k3s-server -n argocd get application k3s-ci
+kubectl --context k3s-server -n argocd get application ci
 ```
 
 For Minikube, substitute `clusters/minikube/`, `--context minikube` and

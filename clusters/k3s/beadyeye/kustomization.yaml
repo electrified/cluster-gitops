@@ -14,6 +14,7 @@ patches:
           enabled: true
           className: traefik
           annotations:
+            traefik.ingress.kubernetes.io/router.middlewares: beadyeye-authentik-sso@kubernetescrd
             cert-manager.io/cluster-issuer: orinoco-internal-ca
             traefik.ingress.kubernetes.io/router.entrypoints: websecure
             traefik.ingress.kubernetes.io/router.tls: "true"

@@ -1,6 +1,5 @@
 resources:
   - ../base
-namePrefix: k3s-
 patches:
   - target:
       kind: Application

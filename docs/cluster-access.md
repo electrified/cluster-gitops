@@ -97,6 +97,7 @@ these HTTPS-only LAN endpoints.
 
 | Service | URL |
 | --- | --- |
+| authentik | <https://auth.cluster.badgerfields.internal> |
 | Argo Workflows | <https://argo.cluster.badgerfields.internal> |
 | Argo CD | <https://argocd.cluster.badgerfields.internal> |
 | BeadyEye | <https://beadyeye.cluster.badgerfields.internal> |
@@ -124,7 +125,10 @@ contains the CA signing key. [cert-manager CA issuer](https://cert-manager.io/do
 
 ## Sign in to Argo Workflows
 
-Generate a one-hour token in the `argo` namespace.
+On Orinoco, open [Argo Workflows](https://argo.cluster.badgerfields.internal)
+and sign in through authentik. See the [Workflow roles](sso.md#sign-in-to-the-other-apps).
+
+For token-based access, generate a one-hour token in the `argo` namespace.
 
 ```sh
 kubectl --context orinoco -n argo create token argo-workflows-server --duration=1h
@@ -136,8 +140,9 @@ Open [Argo Workflows](https://argo.cluster.badgerfields.internal) and paste
 ## Sign in to Argo CD
 
 Open [Argo CD](https://argocd.cluster.badgerfields.internal) and sign in with
-your Argo CD account. On a fresh installation, use the `admin` credentials
-from [Argo CD bootstrap](01-bootstrap.md#bootstrap-and-access).
+authentik once your account has access. See [Orinoco single sign-on](sso.md#sign-in-to-argo-cd).
+For recovery, use the local `admin` credentials from
+[Argo CD bootstrap](01-bootstrap.md#bootstrap-and-access).
 
 ## Sign in to Headlamp
 

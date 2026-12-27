@@ -2,9 +2,9 @@ resources:
   - ../../../base/apps
   - ../../../base/headlamp
   - ../cert-manager
+  - ../authentik
   - ../optional-apps
   - ../beadyeye
-namePrefix: k3s-
 patches:
   - target:
       kind: Application
@@ -24,6 +24,165 @@ patches:
       kind: Application
       name: workflows
     patch: |-
+      - op: replace
+        path: /spec/source/helm/valuesObject/server/authModes
+        value: [sso, client]
+      - op: add
+        path: /spec/source/helm/valuesObject/server/sso
+        value:
+          enabled: true
+          issuer: https://auth.cluster.badgerfields.internal/application/o/argo-workflows/
+          redirectUrl: https://argo.cluster.badgerfields.internal/oauth2/callback
+          clientId:
+            name: authentik-workflows-oidc
+            key: clientId
+          clientSecret:
+            name: authentik-workflows-oidc
+            key: clientSecret
+          scopes: [profile]
+          sessionExpiry: 4h
+          rbac:
+            enabled: true
+            secretWhitelist:
+              - authentik-workflows-oidc
+              - workflow-viewer.service-account-token
+              - workflow-operator.service-account-token
+              - ci-artifact-credentials
+          rootCA: |
+            -----BEGIN CERTIFICATE-----
+            MIIBhTCCASqgAwIBAgIUKJN+81DhFq83Z7hr7gb/ArVxuY8wCgYIKoZIzj0EAwIw
+            IDEeMBwGA1UEAxMVT3Jpbm9jbyBXb29kcGVja2VyIENBMB4XDTI2MTIyNDE5NTgy
+            MFoXDTMxMTIyMzE5NTgyMFowIDEeMBwGA1UEAxMVT3Jpbm9jbyBXb29kcGVja2Vy
+            IENBMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXCmmBEHrXTtodLuiIdIkME/z
+            ZZuER4eT62Z+RwM5BXnZvzmrc721iABsdzKPjgIWKVAv9pCVhcB//1Vw568lCaNC
+            MEAwDgYDVR0PAQH/BAQDAgKEMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFObv
+            D3lYh+vLJwmR9mmzwNbUvOUpMAoGCCqGSM49BAMCA0kAMEYCIQD6gwYIiqRNCaC/
+            TrqMZ1K2ekcfQeHnrx/NBMFje8B44wIhAJ8a0h5W2b8oLD6lSBtEVI+d6xmPZTsN
+            FImSCjY2IFmI
+            -----END CERTIFICATE-----
+      - op: add
+        path: /spec/source/helm/valuesObject/extraObjects
+        value:
+          - apiVersion: v1
+            kind: ServiceAccount
+            metadata:
+              name: workflow-viewer
+              namespace: argo
+              annotations:
+                workflows.argoproj.io/rbac-rule: '''workflow-viewers'' in groups'
+                workflows.argoproj.io/rbac-rule-precedence: '10'
+            automountServiceAccountToken: false
+          - apiVersion: v1
+            kind: Secret
+            metadata:
+              name: workflow-viewer.service-account-token
+              namespace: argo
+              annotations:
+                kubernetes.io/service-account.name: workflow-viewer
+            type: kubernetes.io/service-account-token
+          - apiVersion: rbac.authorization.k8s.io/v1
+            kind: Role
+            metadata:
+              name: workflow-viewer
+              namespace: argo
+            rules:
+            - apiGroups:
+              - argoproj.io
+              resources:
+              - workflows
+              - workflowtemplates
+              - cronworkflows
+              verbs:
+              - get
+              - list
+              - watch
+            - apiGroups:
+              - ''
+              resources:
+              - pods
+              - pods/log
+              - events
+              verbs:
+              - get
+              - list
+              - watch
+          - apiVersion: rbac.authorization.k8s.io/v1
+            kind: RoleBinding
+            metadata:
+              name: workflow-viewer
+              namespace: argo
+            roleRef:
+              apiGroup: rbac.authorization.k8s.io
+              kind: Role
+              name: workflow-viewer
+            subjects:
+            - kind: ServiceAccount
+              name: workflow-viewer
+              namespace: argo
+          - apiVersion: v1
+            kind: ServiceAccount
+            metadata:
+              name: workflow-operator
+              namespace: argo
+              annotations:
+                workflows.argoproj.io/rbac-rule: '''workflow-operators'' in groups'
+                workflows.argoproj.io/rbac-rule-precedence: '20'
+            automountServiceAccountToken: false
+          - apiVersion: v1
+            kind: Secret
+            metadata:
+              name: workflow-operator.service-account-token
+              namespace: argo
+              annotations:
+                kubernetes.io/service-account.name: workflow-operator
+            type: kubernetes.io/service-account-token
+          - apiVersion: rbac.authorization.k8s.io/v1
+            kind: Role
+            metadata:
+              name: workflow-operator
+              namespace: argo
+            rules:
+            - apiGroups:
+              - argoproj.io
+              resources:
+              - workflows
+              - workflowtemplates
+              - cronworkflows
+              verbs:
+              - get
+              - list
+              - watch
+            - apiGroups:
+              - ''
+              resources:
+              - pods
+              - pods/log
+              - events
+              verbs:
+              - get
+              - list
+              - watch
+            - apiGroups:
+              - argoproj.io
+              resources:
+              - workflows
+              verbs:
+              - create
+              - update
+              - patch
+          - apiVersion: rbac.authorization.k8s.io/v1
+            kind: RoleBinding
+            metadata:
+              name: workflow-operator
+              namespace: argo
+            roleRef:
+              apiGroup: rbac.authorization.k8s.io
+              kind: Role
+              name: workflow-operator
+            subjects:
+            - kind: ServiceAccount
+              name: workflow-operator
+              namespace: argo
       - op: replace
         path: /spec/source/helm/valuesObject/server/secure
         value: false

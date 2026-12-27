@@ -28,7 +28,7 @@ kubectl --context k3s-server -n argocd get applications
 kubectl --context k3s-server -n registry get pvc,pods,svc
 ```
 
-The script installs Argo CD and applies `k3s-root`. The root Application owns
+The script installs Argo CD and applies `root`. The root Application owns
 Workflows, the registry, UI and CI. It is safe to run the script again. The
 reading-list app remains inactive until its first image is built. Follow
 [build and promote](03-build-pipeline.md) to enable it.

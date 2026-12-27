@@ -1,0 +1,354 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: authentik
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://charts.goauthentik.io
+    chart: authentik
+    targetRevision: "2026.11.1"
+    helm:
+      releaseName: authentik
+      valuesObject:
+        authentik:
+          existingSecret:
+            secretName: authentik-config
+        global:
+          env:
+            - name: AUTHENTIK_POSTGRESQL__HOST
+              value: authentik-postgresql
+            - name: AUTHENTIK_POSTGRESQL__NAME
+              value: authentik
+            - name: AUTHENTIK_POSTGRESQL__USER
+              value: authentik
+            - name: AUTHENTIK_WEB__BASE_URL
+              value: https://auth.cluster.badgerfields.internal
+        serviceAccount:
+          create: false
+        postgresql:
+          enabled: true
+          auth:
+            existingSecret: authentik-config
+            enablePostgresUser: false
+            secretKeys:
+              userPasswordKey: AUTHENTIK_POSTGRESQL__PASSWORD
+          primary:
+            persistence:
+              storageClass: local-path
+              size: 5Gi
+        server:
+          automountServiceAccountToken: false
+          ingress:
+            enabled: true
+            ingressClassName: traefik
+            annotations:
+              cert-manager.io/cluster-issuer: orinoco-internal-ca
+              traefik.ingress.kubernetes.io/router.entrypoints: websecure
+              traefik.ingress.kubernetes.io/router.tls: "true"
+            hosts:
+              - auth.cluster.badgerfields.internal
+            tls:
+              - secretName: authentik-tls
+                hosts:
+                  - auth.cluster.badgerfields.internal
+        worker:
+          automountServiceAccountToken: false
+          env:
+            - name: AUTHENTIK_BOOTSTRAP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: authentik-bootstrap
+                  key: password
+                  optional: true
+            - name: ARGOCD_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: authentik-argocd-oidc
+                  key: clientSecret
+            - name: WORKFLOWS_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: authentik-workflows-oidc
+                  key: clientSecret
+        blueprints:
+          configMaps:
+            - authentik-argocd
+            - authentik-applications
+        additionalObjects:
+          - apiVersion: v1
+            kind: ConfigMap
+            metadata:
+              name: coredns-custom
+              namespace: kube-system
+            data:
+              badgerfields.server: |
+                cluster.badgerfields.internal:53 {
+                  errors
+                  forward . 192.168.1.9
+                }
+          - apiVersion: v1
+            kind: ConfigMap
+            metadata:
+              name: authentik-applications
+              namespace: authentik
+            data:
+              applications.yaml: |
+                version: 1
+                metadata:
+                  name: Orinoco applications
+                entries:
+                  - model: authentik_core.group
+                    id: workflow-viewers
+                    identifiers:
+                      name: workflow-viewers
+                  - model: authentik_core.group
+                    id: workflow-operators
+                    identifiers:
+                      name: workflow-operators
+                  - model: authentik_core.group
+                    id: app-users
+                    identifiers:
+                      name: app-users
+                  - model: authentik_providers_oauth2.oauth2provider
+                    id: workflows-provider
+                    identifiers:
+                      name: Argo Workflows
+                    attrs:
+                      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+                      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+                      client_type: confidential
+                      client_id: argo-workflows
+                      client_secret: !Env WORKFLOWS_OIDC_CLIENT_SECRET
+                      grant_types: [authorization_code]
+                      redirect_uris:
+                        - matching_mode: strict
+                          url: https://argo.cluster.badgerfields.internal/oauth2/callback
+                      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+                      include_claims_in_id_token: true
+                      property_mappings:
+                        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+                        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+                  - model: authentik_core.application
+                    id: workflows-app
+                    identifiers:
+                      slug: argo-workflows
+                    attrs:
+                      name: Argo Workflows
+                      provider: !KeyOf workflows-provider
+                      meta_launch_url: https://argo.cluster.badgerfields.internal
+                      policy_engine_mode: any
+                  - model: authentik_policies.policybinding
+                    identifiers:
+                      target: !KeyOf workflows-app
+                      group: !KeyOf workflow-viewers
+                      order: 0
+                  - model: authentik_policies.policybinding
+                    identifiers:
+                      target: !KeyOf workflows-app
+                      group: !KeyOf workflow-operators
+                      order: 1
+                  - model: authentik_providers_proxy.proxyprovider
+                    id: browser-provider
+                    identifiers:
+                      name: Orinoco web apps
+                    attrs:
+                      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+                      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+                      mode: forward_domain
+                      external_host: https://auth.cluster.badgerfields.internal
+                      cookie_domain: cluster.badgerfields.internal
+                  - model: authentik_core.application
+                    id: browser-app
+                    identifiers:
+                      slug: orinoco-apps
+                    attrs:
+                      name: Orinoco web apps
+                      provider: !KeyOf browser-provider
+                      meta_launch_url: https://beadyeye.cluster.badgerfields.internal
+                  - model: authentik_policies.policybinding
+                    identifiers:
+                      target: !KeyOf browser-app
+                      group: !KeyOf app-users
+                      order: 0
+                  - model: authentik_outposts.outpost
+                    identifiers:
+                      name: authentik Embedded Outpost
+                    attrs:
+                      providers:
+                        - !KeyOf browser-provider
+          - apiVersion: traefik.io/v1alpha1
+            kind: Middleware
+            metadata:
+              name: authentik-sso
+              namespace: beadyeye
+            spec:
+              forwardAuth:
+                address: http://authentik-server.authentik.svc.cluster.local/outpost.goauthentik.io/auth/traefik
+                trustForwardHeader: false
+          - apiVersion: traefik.io/v1alpha1
+            kind: Middleware
+            metadata:
+              name: authentik-sso
+              namespace: example
+            spec:
+              forwardAuth:
+                address: http://authentik-server.authentik.svc.cluster.local/outpost.goauthentik.io/auth/traefik
+                trustForwardHeader: false
+          - apiVersion: traefik.io/v1alpha1
+            kind: Middleware
+            metadata:
+              name: authentik-sso
+              namespace: registry-ui
+            spec:
+              forwardAuth:
+                address: http://authentik-server.authentik.svc.cluster.local/outpost.goauthentik.io/auth/traefik
+                trustForwardHeader: false
+          - apiVersion: v1
+            kind: ConfigMap
+            metadata:
+              name: authentik-argocd
+              namespace: authentik
+            data:
+              argocd.yaml: |
+                version: 1
+                metadata:
+                  name: Orinoco Argo CD
+                entries:
+                  - model: authentik_core.group
+                    id: argocd-admins
+                    identifiers:
+                      name: argocd-admins
+                  - model: authentik_core.group
+                    id: argocd-viewers
+                    identifiers:
+                      name: argocd-viewers
+                  - model: authentik_providers_oauth2.oauth2provider
+                    id: argocd-provider
+                    identifiers:
+                      name: Argo CD
+                    attrs:
+                      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+                      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+                      client_type: confidential
+                      client_id: argocd
+                      client_secret: !Env ARGOCD_OIDC_CLIENT_SECRET
+                      grant_types:
+                        - authorization_code
+                      redirect_uris:
+                        - matching_mode: strict
+                          url: https://argocd.cluster.badgerfields.internal/auth/callback
+                        - matching_mode: strict
+                          url: http://localhost:8085/auth/callback
+                      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+                      include_claims_in_id_token: true
+                      property_mappings:
+                        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+                        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+                        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+                  - model: authentik_core.application
+                    id: argocd-application
+                    identifiers:
+                      slug: argocd
+                    attrs:
+                      name: Argo CD
+                      provider: !KeyOf argocd-provider
+                      meta_launch_url: https://argocd.cluster.badgerfields.internal
+                      policy_engine_mode: any
+                  - model: authentik_policies.policybinding
+                    identifiers:
+                      target: !KeyOf argocd-application
+                      group: !KeyOf argocd-admins
+                      order: 0
+                  - model: authentik_policies.policybinding
+                    identifiers:
+                      target: !KeyOf argocd-application
+                      group: !KeyOf argocd-viewers
+                      order: 1
+          - apiVersion: v1
+            kind: ConfigMap
+            metadata:
+              name: argocd-oidc-ca
+              namespace: argocd
+            data:
+              orinoco.crt: |
+                -----BEGIN CERTIFICATE-----
+                MIIBhTCCASqgAwIBAgIUKJN+81DhFq83Z7hr7gb/ArVxuY8wCgYIKoZIzj0EAwIw
+                IDEeMBwGA1UEAxMVT3Jpbm9jbyBXb29kcGVja2VyIENBMB4XDTI2MTIyNDE5NTgy
+                MFoXDTMxMTIyMzE5NTgyMFowIDEeMBwGA1UEAxMVT3Jpbm9jbyBXb29kcGVja2Vy
+                IENBMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXCmmBEHrXTtodLuiIdIkME/z
+                ZZuER4eT62Z+RwM5BXnZvzmrc721iABsdzKPjgIWKVAv9pCVhcB//1Vw568lCaNC
+                MEAwDgYDVR0PAQH/BAQDAgKEMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFObv
+                D3lYh+vLJwmR9mmzwNbUvOUpMAoGCCqGSM49BAMCA0kAMEYCIQD6gwYIiqRNCaC/
+                TrqMZ1K2ekcfQeHnrx/NBMFje8B44wIhAJ8a0h5W2b8oLD6lSBtEVI+d6xmPZTsN
+                FImSCjY2IFmI
+                -----END CERTIFICATE-----
+          - apiVersion: apps/v1
+            kind: Deployment
+            metadata:
+              name: argocd-server
+              namespace: argocd
+              annotations:
+                argocd.argoproj.io/sync-options: Validate=false
+                argocd.argoproj.io/sync-wave: "1"
+            spec:
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: argocd-server
+              template:
+                metadata:
+                  labels:
+                    app.kubernetes.io/name: argocd-server
+                spec:
+                  containers:
+                    - name: argocd-server
+                      env:
+                        - name: SSL_CERT_DIR
+                          value: /etc/ssl/certs:/app/config/oidc-ca
+                      volumeMounts:
+                        - name: oidc-ca
+                          mountPath: /app/config/oidc-ca
+                          readOnly: true
+                  volumes:
+                    - name: oidc-ca
+                      configMap:
+                        name: argocd-oidc-ca
+          - apiVersion: v1
+            kind: ConfigMap
+            metadata:
+              name: argocd-cm
+              namespace: argocd
+              annotations:
+                argocd.argoproj.io/sync-wave: "2"
+            data:
+              url: https://argocd.cluster.badgerfields.internal
+              oidc.config: |
+                name: authentik
+                issuer: https://auth.cluster.badgerfields.internal/application/o/argocd/
+                clientID: argocd
+                clientSecret: $authentik-argocd-oidc:clientSecret
+                requestedScopes: [openid, profile, email]
+          - apiVersion: v1
+            kind: ConfigMap
+            metadata:
+              name: argocd-rbac-cm
+              namespace: argocd
+              annotations:
+                argocd.argoproj.io/sync-wave: "1"
+            data:
+              policy.authentik.csv: |
+                g, argocd-admins, role:admin
+                g, argocd-viewers, role:readonly
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: authentik
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
+    retry:
+      limit: 5
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
