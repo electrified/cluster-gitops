@@ -27,10 +27,11 @@ Add your personal account to the relevant groups in authentik under **Directory 
 | `workflow-viewers` | View workflows and logs in [Argo Workflows](https://argo.cluster.badgerfields.internal). |
 | `workflow-operators` | View and submit workflows in the `argo` namespace. Assign only to users trusted to run workloads in that namespace. |
 | `app-users` | Open [BeadyEye](https://beadyeye.cluster.badgerfields.internal), [read-later](https://example.cluster.badgerfields.internal), and the [Registry UI](https://registry-ui.cluster.badgerfields.internal). |
+| `headlamp-viewers` | View Kubernetes resources in [Headlamp](https://headlamp.cluster.badgerfields.internal) using your own Kubernetes identity. |
 
 Use **Login** in the Workflows UI. The `argo` CLI can still use the Kubernetes context, and the Registry UI uses browser sign-in independently of image pulls and pushes.
 
-Headlamp needs the Orinoco API server to trust its OIDC issuer before switching to SSO. Use the [Headlamp token login](cluster-access.md#sign-in-to-headlamp) until then. Woodpecker is optional and uses GitHub OAuth for repository authorization.
+Choose **Sign in** in Headlamp. The Orinoco NixOS configuration enables the dedicated `headlamp` issuer, and Kubernetes maps `authentik:headlamp-viewers` to its read-only `view` role. The [Headlamp token login](cluster-access.md#sign-in-to-headlamp) remains available for recovery. Woodpecker uses GitHub OAuth for repository authorization.
 
 ## Restore SSO
 
@@ -41,10 +42,11 @@ kubectl --context orinoco create namespace authentik --dry-run=client -o yaml |
   kubectl --context orinoco apply -f -
 for secret_file in clusters/k3s/secrets/authentik/*.enc.yaml \
   clusters/k3s/secrets/argocd/authentik-argocd-oidc.enc.yaml \
-  clusters/k3s/secrets/argo/authentik-workflows-oidc.enc.yaml
+  clusters/k3s/secrets/argo/authentik-workflows-oidc.enc.yaml \
+  clusters/k3s/secrets/headlamp/authentik-headlamp-oidc.enc.yaml
 do
   sops --decrypt "$secret_file" | kubectl --context orinoco apply -f - || break
 done
 ```
 
-The Helm chart runs a single PostgreSQL instance on a `local-path` volume. Back up PostgreSQL, the encrypted Secrets, and the Orinoco CA before a rebuild. If the CA is replaced, update `argocd-oidc-ca` in the [authentik Application](../clusters/k3s/authentik/application.yaml) and `server.sso.rootCA` in the [K3s overlay](../clusters/k3s/apps/kustomization.yaml). Sync the changes and restart `deployment/argocd-server` so it reloads the trust store.
+The Helm chart runs a single PostgreSQL instance on a `local-path` volume. Back up PostgreSQL, the encrypted Secrets, and the Orinoco CA before a rebuild. If the CA is replaced, update the CA in the [authentik Application](../clusters/k3s/authentik/application.yaml), `server.sso.rootCA` in the [K3s overlay](../clusters/k3s/apps/kustomization.yaml), and `k3s-authentication.yaml` in the Orinoco NixOS repo. Sync the changes and restart the Argo CD and Headlamp servers to reload their trust stores.

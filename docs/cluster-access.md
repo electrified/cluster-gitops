@@ -146,6 +146,12 @@ For recovery, use the local `admin` credentials from
 
 ## Sign in to Headlamp
 
+Open [Headlamp](https://headlamp.cluster.badgerfields.internal) and choose
+**Sign in**. Your authentik account needs the `headlamp-viewers` group.
+For details, see the [SSO guide](sso.md#sign-in-to-the-other-apps).
+
+For token-based recovery, use the following steps.
+
 Once your browser trusts the [Orinoco CA](#trust-orinocos-https-services),
 generate a one-hour token for the read-only `headlamp-viewer` service account:
 

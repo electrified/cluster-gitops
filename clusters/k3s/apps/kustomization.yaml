@@ -205,6 +205,50 @@ patches:
       kind: Application
       name: headlamp
     patch: |-
+      - op: add
+        path: /spec/source/helm/valuesObject/config
+        value:
+          oidc:
+            secret:
+              create: false
+            externalSecret:
+              enabled: true
+              name: authentik-headlamp-oidc
+              hasScopes: true
+            callbackURL: https://headlamp.cluster.badgerfields.internal/oidc-callback
+            usePKCE: true
+      - op: add
+        path: /spec/source/helm/valuesObject/env
+        value:
+          - name: SSL_CERT_DIR
+            value: /etc/ssl/certs:/app/oidc-ca
+      - op: add
+        path: /spec/source/helm/valuesObject/volumes
+        value:
+          - name: oidc-ca
+            configMap:
+              name: headlamp-oidc-ca
+      - op: add
+        path: /spec/source/helm/valuesObject/volumeMounts
+        value:
+          - name: oidc-ca
+            mountPath: /app/oidc-ca
+            readOnly: true
+      - op: add
+        path: /spec/source/helm/valuesObject/extraManifests/-
+        value: |
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRoleBinding
+          metadata:
+            name: headlamp-oidc-viewers
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: ClusterRole
+            name: view
+          subjects:
+            - kind: Group
+              apiGroup: rbac.authorization.k8s.io
+              name: authentik:headlamp-viewers
       - op: replace
         path: /spec/source/helm/valuesObject/ingress
         value:
